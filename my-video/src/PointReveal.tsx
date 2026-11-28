@@ -126,8 +126,10 @@ export const PointReveal: React.FC<PointRevealProps> = ({
 }) => {
   const { fps } = useVideoConfig();
   const soft = style === "soft";
-  const boxWidth = soft ? 1080 : BOX_WIDTH;
-  const boxHeight = (boxWidth * photoHeight) / photoWidth;
+  // Soft style fills the whole 1080×1920 frame (like object-fit: cover); edges get cropped.
+  const coverScale = Math.max(1080 / photoWidth, 1920 / photoHeight);
+  const boxWidth = soft ? photoWidth * coverScale : BOX_WIDTH;
+  const boxHeight = soft ? photoHeight * coverScale : (BOX_WIDTH * photoHeight) / photoWidth;
   const plan = schedule(points, secondsPerPoint, soft);
   const revealStart = plan.revealStart * fps;
 
