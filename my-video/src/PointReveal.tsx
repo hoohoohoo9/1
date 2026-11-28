@@ -5,6 +5,7 @@ import {
   Easing,
   Img,
   interpolate,
+  random,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -19,7 +20,20 @@ export type Point = {
   readonly h: number;
   readonly label: string;
   readonly labelPosition?: "above" | "below"; // optional; picked automatically if omitted
+  // Points with the same step appear together. Defaults to the point's index.
+  readonly step?: number;
 };
+
+const stepCount = (points: Point[]) =>
+  points.reduce((m, p, i) => Math.max(m, (p.step ?? i) + 1), 0);
+
+// Start time (seconds) of each point; the 2nd point in a step trails by a moment.
+const startSeconds = (points: Point[], secondsPerPoint: number) =>
+  points.map((p, i) => {
+    const step = p.step ?? i;
+    const before = points.slice(0, i).filter((q, j) => (q.step ?? j) === step).length;
+    return INTRO_SECONDS + step * secondsPerPoint + before * 0.3;
+  });
 
 export type PointRevealProps = {
   readonly photo: string; // file name inside public/
@@ -51,7 +65,7 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
   const fps = 30;
   const seconds =
     INTRO_SECONDS +
-    props.points.length * props.secondsPerPoint +
+    stepCount(props.points) * props.secondsPerPoint +
     REVEAL_SECONDS +
     HOLD_SECONDS;
   return { durationInFrames: Math.ceil(seconds * fps), fps };
@@ -73,7 +87,8 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   const soft = style === "soft";
   const boxWidth = soft ? 1080 : BOX_WIDTH;
   const boxHeight = (boxWidth * photoHeight) / photoWidth;
-  const revealStart = (INTRO_SECONDS + points.length * secondsPerPoint) * fps;
+  const revealStart = (INTRO_SECONDS + stepCount(points) * secondsPerPoint) * fps;
+  const starts = startSeconds(points, secondsPerPoint);
 
   return (
     <AbsoluteFill style={{ backgroundColor: background, fontFamily: FONT }}>
@@ -93,7 +108,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
         {points.map((p, i) => (
           <Sequence
             key={i}
-            from={Math.round((INTRO_SECONDS + i * secondsPerPoint) * fps)}
+            from={Math.round(starts[i] * fps)}
             layout="none"
           >
             <PointPiece
@@ -103,9 +118,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
               src={staticFile(photo)}
               boxWidth={boxWidth}
               boxHeight={boxHeight}
-              revealAt={Math.round(
-                revealStart - (INTRO_SECONDS + i * secondsPerPoint) * fps,
-              )}
+              revealAt={Math.round(revealStart - starts[i] * fps)}
             />
           </Sequence>
         ))}
@@ -168,8 +181,76 @@ const FullPhoto: React.FC<{ src: string; soft: boolean }> = ({ src, soft }) => {
   );
 };
 
-const SOFT_EDGE =
-  "radial-gradient(ellipse closest-side at center, black 40%, transparent 100%)";
+// Soft style: each point is built from several overlapping, irregular, very soft
+// blobs so the region has no clear outline and melts into the black.
+const BLOBS = 6;
+const BLOB_MASK =
+  "radial-gradient(closest-side, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.15) 75%, transparent 100%)";
+
+const SoftPiece: React.FC<{
+  point: Point;
+  index: number;
+  src: string;
+  boxWidth: number;
+  boxHeight: number;
+}> = ({ point, index, src, boxWidth, boxHeight }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const px = point.x * boxWidth;
+  const py = point.y * boxHeight;
+  const pw = point.w * boxWidth;
+  const ph = point.h * boxHeight;
+
+  return (
+    <>
+      {new Array(BLOBS).fill(0).map((_, b) => {
+        const r = (k: string) => random(`${index}-${b}-${k}`);
+        // Blob size 60–110% of the region, centre anywhere inside it.
+        const w = pw * (0.6 + r("w") * 0.5) + 60;
+        const h = ph * (0.6 + r("h") * 0.5) + 60;
+        const cx = px + pw * (0.15 + r("x") * 0.7);
+        const cy = py + ph * (0.15 + r("y") * 0.7);
+        const left = cx - w / 2;
+        const top = cy - h / 2;
+        const delay = r("d") * 0.4 * fps;
+        const t = [delay, delay + 1.3 * fps];
+        return (
+          <div
+            key={b}
+            style={{
+              position: "absolute",
+              left,
+              top,
+              width: w,
+              height: h,
+              overflow: "hidden",
+              maskImage: BLOB_MASK,
+              WebkitMaskImage: BLOB_MASK,
+              opacity: interpolate(frame, t, [0, 1], {
+                ...clamp,
+                easing: Easing.bezier(0.45, 0, 0.55, 1),
+              }),
+              filter: `blur(${interpolate(frame, t, [10, 0], clamp)}px)`,
+            }}
+          >
+            <Img
+              src={src}
+              style={{
+                position: "absolute",
+                left: -left,
+                top: -top,
+                width: boxWidth,
+                height: boxHeight,
+                objectFit: "cover",
+                maxWidth: "none",
+              }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
 
 const PointPiece: React.FC<{
   soft: boolean;
@@ -189,38 +270,16 @@ const PointPiece: React.FC<{
 
   if (soft) {
     return (
-      <div
-        style={{
-          position: "absolute",
-          left,
-          top,
-          width,
-          height,
-          overflow: "hidden",
-          maskImage: SOFT_EDGE,
-          WebkitMaskImage: SOFT_EDGE,
-          opacity: interpolate(frame, [0, 1.1 * fps], [0, 1], {
-            ...clamp,
-            easing: Easing.bezier(0.45, 0, 0.55, 1),
-          }),
-          filter: `blur(${interpolate(frame, [0, 1.1 * fps], [8, 0], clamp)}px)`,
-        }}
-      >
-        <Img
-          src={src}
-          style={{
-            position: "absolute",
-            left: -left,
-            top: -top,
-            width: boxWidth,
-            height: boxHeight,
-            objectFit: "cover",
-            maxWidth: "none",
-          }}
-        />
-      </div>
+      <SoftPiece
+        point={point}
+        index={index}
+        src={src}
+        boxWidth={boxWidth}
+        boxHeight={boxHeight}
+      />
     );
   }
+
 
   const pop = interpolate(frame, [0, 0.5 * fps], [0, 1], {
     ...clamp,
