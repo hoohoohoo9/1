@@ -36,7 +36,31 @@ const FILL_STEP_SECONDS = 0.3;
 
 type Scheduled = { point: Point; start: number };
 
-const schedule = (points: Point[], secondsPerPoint: number, soft: boolean) => {
+const GRID = 3;
+
+const schedule = (
+  points: Point[],
+  secondsPerPoint: number,
+  soft: boolean,
+  grid = false,
+) => {
+  if (grid) {
+    // 3×3 tiles, each fading in on its own, in a shuffled (but repeatable) order.
+    const tiles: Point[] = [];
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        tiles.push({ x: c / GRID, y: r / GRID, w: 1 / GRID, h: 1 / GRID, label: "" });
+      }
+    }
+    const items: Scheduled[] = tiles
+      .map((tile, i) => ({ tile, key: random(`grid-${i}`) }))
+      .sort((a, b) => a.key - b.key)
+      .map(({ tile }, k) => ({ point: tile, start: INTRO_SECONDS + k * secondsPerPoint }));
+    return {
+      items,
+      revealStart: INTRO_SECONDS + tiles.length * secondsPerPoint + 0.4,
+    };
+  }
   const items: Scheduled[] = points.map((p, i) => {
     const step = p.step ?? i;
     const before = points.slice(0, i).filter((q, j) => (q.step ?? j) === step).length;
@@ -83,7 +107,8 @@ export type PointRevealProps = {
   readonly points: Point[];
   readonly secondsPerPoint: number;
   // "pop": outlined pieces with labels. "soft": borderless pieces that fade in with feathered edges.
-  readonly style?: "pop" | "soft";
+  // "grid": the photo is split into 3×3 tiles that fade in one by one in random order.
+  readonly style?: "pop" | "soft" | "grid";
   readonly background?: string;
 };
 
@@ -106,7 +131,8 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
   const { revealStart } = schedule(
     props.points,
     props.secondsPerPoint,
-    props.style === "soft",
+    props.style !== "pop" && props.style !== undefined,
+    props.style === "grid",
   );
   const seconds = revealStart + REVEAL_SECONDS + HOLD_SECONDS;
   return { durationInFrames: Math.ceil(seconds * fps), fps };
@@ -125,12 +151,13 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   background = "#ffffff",
 }) => {
   const { fps } = useVideoConfig();
-  const soft = style === "soft";
+  const soft = style !== "pop";
+  const grid = style === "grid";
   // Soft style fills the whole 1080×1920 frame (like object-fit: cover); edges get cropped.
   const coverScale = Math.max(1080 / photoWidth, 1920 / photoHeight);
   const boxWidth = soft ? photoWidth * coverScale : BOX_WIDTH;
   const boxHeight = soft ? photoHeight * coverScale : (BOX_WIDTH * photoHeight) / photoWidth;
-  const plan = schedule(points, secondsPerPoint, soft);
+  const plan = schedule(points, secondsPerPoint, soft, grid);
   const revealStart = plan.revealStart * fps;
 
   return (
@@ -156,6 +183,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
           >
             <PointPiece
               soft={soft}
+              grid={grid}
               point={p}
               index={i}
               src={staticFile(photo)}
@@ -295,15 +323,76 @@ const SoftPiece: React.FC<{
   );
 };
 
+// Grid style: each tile is a little larger than its cell and its edges are
+// feathered, so neighbouring tiles overlap and no hard grid lines show.
+// The fade only covers the extra margin; the cell itself is fully opaque, so
+// once neighbours are in, they overlap without leaving a seam.
+const TILE_OVERLAP = 0.18; // fraction of a cell added on every side
+const EDGE_STOP = `${((TILE_OVERLAP / (1 + 2 * TILE_OVERLAP)) * 100).toFixed(2)}%`;
+const EDGE_END = `${(100 - (TILE_OVERLAP / (1 + 2 * TILE_OVERLAP)) * 100).toFixed(2)}%`;
+const TILE_EDGE = `linear-gradient(to right, transparent, black ${EDGE_STOP}, black ${EDGE_END}, transparent), linear-gradient(to bottom, transparent, black ${EDGE_STOP}, black ${EDGE_END}, transparent)`;
+
+const GridTile: React.FC<{
+  point: Point;
+  src: string;
+  boxWidth: number;
+  boxHeight: number;
+}> = ({ point, src, boxWidth, boxHeight }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const cw = point.w * boxWidth;
+  const ch = point.h * boxHeight;
+  const left = point.x * boxWidth - cw * TILE_OVERLAP;
+  const top = point.y * boxHeight - ch * TILE_OVERLAP;
+  const width = cw * (1 + 2 * TILE_OVERLAP);
+  const height = ch * (1 + 2 * TILE_OVERLAP);
+  const t = [0, 1.0 * fps];
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left,
+        top,
+        width,
+        height,
+        overflow: "hidden",
+        maskImage: TILE_EDGE,
+        maskComposite: "intersect",
+        WebkitMaskImage: TILE_EDGE,
+        WebkitMaskComposite: "source-in",
+        opacity: interpolate(frame, t, [0, 1], {
+          ...clamp,
+          easing: Easing.bezier(0.45, 0, 0.55, 1),
+        }),
+        filter: `blur(${interpolate(frame, t, [6, 0], clamp)}px)`,
+      }}
+    >
+      <Img
+        src={src}
+        style={{
+          position: "absolute",
+          left: -left,
+          top: -top,
+          width: boxWidth,
+          height: boxHeight,
+          objectFit: "cover",
+          maxWidth: "none",
+        }}
+      />
+    </div>
+  );
+};
+
 const PointPiece: React.FC<{
   soft: boolean;
+  grid?: boolean;
   point: Point;
   index: number;
   src: string;
   boxWidth: number;
   boxHeight: number;
   revealAt: number; // frame (local) when the full photo starts appearing
-}> = ({ soft, point, index, src, boxWidth, boxHeight, revealAt }) => {
+}> = ({ soft, grid, point, index, src, boxWidth, boxHeight, revealAt }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const left = point.x * boxWidth;
@@ -311,6 +400,11 @@ const PointPiece: React.FC<{
   const width = point.w * boxWidth;
   const height = point.h * boxHeight;
 
+  if (grid) {
+    return (
+      <GridTile point={point} src={src} boxWidth={boxWidth} boxHeight={boxHeight} />
+    );
+  }
   if (soft) {
     return (
       <SoftPiece

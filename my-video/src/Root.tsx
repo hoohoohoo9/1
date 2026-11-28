@@ -61,6 +61,25 @@ export const RemotionRoot: React.FC = () => {
           ],
         }}
       />
+      <Composition
+        id="StreetGrid"
+        component={PointReveal}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculatePointRevealMetadata}
+        defaultProps={{
+          photo: "street.jpg",
+          photoWidth: 1500,
+          photoHeight: 2000,
+          title: "",
+          style: "grid",
+          background: "#000000",
+          secondsPerPoint: 0.6,
+          points: [],
+        }}
+      />
     </>
   );
 };
