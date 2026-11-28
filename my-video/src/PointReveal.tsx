@@ -27,13 +27,53 @@ export type Point = {
 const stepCount = (points: Point[]) =>
   points.reduce((m, p, i) => Math.max(m, (p.step ?? i) + 1), 0);
 
-// Start time (seconds) of each point; the 2nd point in a step trails by a moment.
-const startSeconds = (points: Point[], secondsPerPoint: number) =>
-  points.map((p, i) => {
+// Soft style keeps going after the named points: the rest of the photo is
+// filled in by a grid of the same soft blobs, so the ending never "snaps".
+const FILL_COLS = 4;
+const FILL_ROWS = 5;
+const FILL_PER_STEP = 3;
+const FILL_STEP_SECONDS = 0.3;
+
+type Scheduled = { point: Point; start: number };
+
+const schedule = (points: Point[], secondsPerPoint: number, soft: boolean) => {
+  const items: Scheduled[] = points.map((p, i) => {
     const step = p.step ?? i;
     const before = points.slice(0, i).filter((q, j) => (q.step ?? j) === step).length;
-    return INTRO_SECONDS + step * secondsPerPoint + before * 0.3;
+    return { point: p, start: INTRO_SECONDS + step * secondsPerPoint + before * 0.2 };
   });
+  const namedEnd = INTRO_SECONDS + stepCount(points) * secondsPerPoint;
+  if (!soft) {
+    return { items, revealStart: namedEnd };
+  }
+  const cells: Point[] = [];
+  for (let r = 0; r < FILL_ROWS; r++) {
+    for (let c = 0; c < FILL_COLS; c++) {
+      cells.push({
+        x: c / FILL_COLS,
+        y: r / FILL_ROWS,
+        w: 1 / FILL_COLS,
+        h: 1 / FILL_ROWS,
+        label: "",
+      });
+    }
+  }
+  const order = cells
+    .map((cell, i) => ({ cell, key: random(`fill-${i}`) }))
+    .sort((a, b) => a.key - b.key);
+  order.forEach(({ cell }, k) => {
+    items.push({
+      point: cell,
+      start:
+        namedEnd +
+        Math.floor(k / FILL_PER_STEP) * FILL_STEP_SECONDS +
+        (k % FILL_PER_STEP) * 0.1,
+    });
+  });
+  const fillEnd =
+    namedEnd + Math.ceil(cells.length / FILL_PER_STEP) * FILL_STEP_SECONDS + 0.5;
+  return { items, revealStart: fillEnd };
+};
 
 export type PointRevealProps = {
   readonly photo: string; // file name inside public/
@@ -63,11 +103,12 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
   PointRevealProps
 > = ({ props }) => {
   const fps = 30;
-  const seconds =
-    INTRO_SECONDS +
-    stepCount(props.points) * props.secondsPerPoint +
-    REVEAL_SECONDS +
-    HOLD_SECONDS;
+  const { revealStart } = schedule(
+    props.points,
+    props.secondsPerPoint,
+    props.style === "soft",
+  );
+  const seconds = revealStart + REVEAL_SECONDS + HOLD_SECONDS;
   return { durationInFrames: Math.ceil(seconds * fps), fps };
 };
 
@@ -87,8 +128,8 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   const soft = style === "soft";
   const boxWidth = soft ? 1080 : BOX_WIDTH;
   const boxHeight = (boxWidth * photoHeight) / photoWidth;
-  const revealStart = (INTRO_SECONDS + stepCount(points) * secondsPerPoint) * fps;
-  const starts = startSeconds(points, secondsPerPoint);
+  const plan = schedule(points, secondsPerPoint, soft);
+  const revealStart = plan.revealStart * fps;
 
   return (
     <AbsoluteFill style={{ backgroundColor: background, fontFamily: FONT }}>
@@ -105,10 +146,10 @@ export const PointReveal: React.FC<PointRevealProps> = ({
         <Sequence from={Math.round(revealStart)} layout="none">
           <FullPhoto src={staticFile(photo)} soft={soft} />
         </Sequence>
-        {points.map((p, i) => (
+        {plan.items.map(({ point: p, start }, i) => (
           <Sequence
             key={i}
-            from={Math.round(starts[i] * fps)}
+            from={Math.round(start * fps)}
             layout="none"
           >
             <PointPiece
@@ -118,7 +159,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
               src={staticFile(photo)}
               boxWidth={boxWidth}
               boxHeight={boxHeight}
-              revealAt={Math.round(revealStart - starts[i] * fps)}
+              revealAt={Math.round(revealStart - start * fps)}
             />
           </Sequence>
         ))}
@@ -212,8 +253,8 @@ const SoftPiece: React.FC<{
         const cy = py + ph * (0.15 + r("y") * 0.7);
         const left = cx - w / 2;
         const top = cy - h / 2;
-        const delay = r("d") * 0.4 * fps;
-        const t = [delay, delay + 1.3 * fps];
+        const delay = r("d") * 0.25 * fps;
+        const t = [delay, delay + 0.9 * fps];
         return (
           <div
             key={b}

@@ -42,7 +42,7 @@ export const RemotionRoot: React.FC = () => {
           title: "",
           style: "soft",
           background: "#000000",
-          secondsPerPoint: 0.9,
+          secondsPerPoint: 0.6,
           points: [
             { x: 0.4, y: 0.11, w: 0.55, h: 0.17, label: "큰 구름", step: 0 },
             { x: 0.07, y: 0.1, w: 0.3, h: 0.16, label: "왼쪽 구름", step: 0 },
