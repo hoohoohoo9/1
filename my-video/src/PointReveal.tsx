@@ -28,9 +28,12 @@ export type PointRevealProps = {
   readonly title: string;
   readonly points: Point[];
   readonly secondsPerPoint: number;
+  // "pop": outlined pieces with labels. "soft": borderless pieces that fade in with feathered edges.
+  readonly style?: "pop" | "soft";
+  readonly background?: string;
 };
 
-const INTRO_SECONDS = 1;
+const INTRO_SECONDS = 0.6;
 const REVEAL_SECONDS = 1.2;
 const HOLD_SECONDS = 2;
 
@@ -63,25 +66,29 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   title,
   points,
   secondsPerPoint,
+  style = "pop",
+  background = "#ffffff",
 }) => {
   const { fps } = useVideoConfig();
-  const boxHeight = (BOX_WIDTH * photoHeight) / photoWidth;
+  const soft = style === "soft";
+  const boxWidth = soft ? 1080 : BOX_WIDTH;
+  const boxHeight = (boxWidth * photoHeight) / photoWidth;
   const revealStart = (INTRO_SECONDS + points.length * secondsPerPoint) * fps;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#ffffff", fontFamily: FONT }}>
-      <Title text={title} />
+    <AbsoluteFill style={{ backgroundColor: background, fontFamily: FONT }}>
+      {title ? <Title text={title} /> : null}
       <div
         style={{
           position: "absolute",
-          left: (1080 - BOX_WIDTH) / 2,
-          top: BOX_TOP,
-          width: BOX_WIDTH,
+          left: (1080 - boxWidth) / 2,
+          top: soft ? (1920 - boxHeight) / 2 : BOX_TOP,
+          width: boxWidth,
           height: boxHeight,
         }}
       >
         <Sequence from={Math.round(revealStart)} layout="none">
-          <FullPhoto src={staticFile(photo)} />
+          <FullPhoto src={staticFile(photo)} soft={soft} />
         </Sequence>
         {points.map((p, i) => (
           <Sequence
@@ -90,10 +97,11 @@ export const PointReveal: React.FC<PointRevealProps> = ({
             layout="none"
           >
             <PointPiece
+              soft={soft}
               point={p}
               index={i}
               src={staticFile(photo)}
-              boxWidth={BOX_WIDTH}
+              boxWidth={boxWidth}
               boxHeight={boxHeight}
               revealAt={Math.round(
                 revealStart - (INTRO_SECONDS + i * secondsPerPoint) * fps,
@@ -133,7 +141,7 @@ const Title: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-const FullPhoto: React.FC<{ src: string }> = ({ src }) => {
+const FullPhoto: React.FC<{ src: string; soft: boolean }> = ({ src, soft }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -145,13 +153,13 @@ const FullPhoto: React.FC<{ src: string }> = ({ src }) => {
         width: "100%",
         height: "100%",
         objectFit: "cover",
-        borderRadius: 32,
-        boxShadow: "0 30px 80px rgba(0,0,0,0.18)",
-        opacity: interpolate(frame, [0, REVEAL_SECONDS * fps], [0, 1], {
+        borderRadius: soft ? 0 : 32,
+        boxShadow: soft ? "none" : "0 30px 80px rgba(0,0,0,0.18)",
+        opacity: interpolate(frame, [0, (soft ? 1.6 : REVEAL_SECONDS) * fps], [0, 1], {
           ...clamp,
           easing: Easing.bezier(0.33, 1, 0.68, 1),
         }),
-        scale: interpolate(frame, [0, REVEAL_SECONDS * fps], [0.96, 1], {
+        scale: interpolate(frame, [0, REVEAL_SECONDS * fps], [soft ? 1 : 0.96, 1], {
           ...clamp,
           easing: Easing.bezier(0.16, 1, 0.3, 1),
         }),
@@ -160,20 +168,59 @@ const FullPhoto: React.FC<{ src: string }> = ({ src }) => {
   );
 };
 
+const SOFT_EDGE =
+  "radial-gradient(ellipse closest-side at center, black 40%, transparent 100%)";
+
 const PointPiece: React.FC<{
+  soft: boolean;
   point: Point;
   index: number;
   src: string;
   boxWidth: number;
   boxHeight: number;
   revealAt: number; // frame (local) when the full photo starts appearing
-}> = ({ point, index, src, boxWidth, boxHeight, revealAt }) => {
+}> = ({ soft, point, index, src, boxWidth, boxHeight, revealAt }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const left = point.x * boxWidth;
   const top = point.y * boxHeight;
   const width = point.w * boxWidth;
   const height = point.h * boxHeight;
+
+  if (soft) {
+    return (
+      <div
+        style={{
+          position: "absolute",
+          left,
+          top,
+          width,
+          height,
+          overflow: "hidden",
+          maskImage: SOFT_EDGE,
+          WebkitMaskImage: SOFT_EDGE,
+          opacity: interpolate(frame, [0, 1.1 * fps], [0, 1], {
+            ...clamp,
+            easing: Easing.bezier(0.45, 0, 0.55, 1),
+          }),
+          filter: `blur(${interpolate(frame, [0, 1.1 * fps], [8, 0], clamp)}px)`,
+        }}
+      >
+        <Img
+          src={src}
+          style={{
+            position: "absolute",
+            left: -left,
+            top: -top,
+            width: boxWidth,
+            height: boxHeight,
+            objectFit: "cover",
+            maxWidth: "none",
+          }}
+        />
+      </div>
+    );
+  }
 
   const pop = interpolate(frame, [0, 0.5 * fps], [0, 1], {
     ...clamp,
