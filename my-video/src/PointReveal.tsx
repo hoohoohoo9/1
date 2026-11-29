@@ -1,4 +1,5 @@
 import React from "react";
+import { loadFont } from "@remotion/fonts";
 import {
   AbsoluteFill,
   CalculateMetadataFunction,
@@ -132,7 +133,17 @@ export type PointRevealProps = {
   readonly order?: number[];
   // Seconds the finished photo stays on screen at the end (default 2).
   readonly holdSeconds?: number;
+  // Optional word shown over the video (e.g. a place name), in a thin italic serif.
+  readonly caption?: string;
 };
+
+const CAPTION_FONT = "Cormorant Garamond";
+loadFont({
+  family: CAPTION_FONT,
+  url: staticFile("fonts/cormorant-garamond-latin-300-italic.woff2"),
+  weight: "300",
+  style: "italic",
+});
 
 const INTRO_SECONDS = 0.6;
 const REVEAL_SECONDS = 1.2;
@@ -174,6 +185,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   background = "#ffffff",
   underlay = "none",
   order,
+  caption,
 }) => {
   const { fps } = useVideoConfig();
   const soft = style !== "pop";
@@ -232,6 +244,42 @@ export const PointReveal: React.FC<PointRevealProps> = ({
             />
           </Sequence>
         ))}
+      </div>
+      {caption ? <Caption text={caption} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+// Fades in softly (blur → sharp, letters drawing slightly together) and stays.
+const Caption: React.FC<{ text: string }> = ({ text }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = [0.4 * fps, 2.4 * fps];
+  const ease = Easing.bezier(0.22, 1, 0.36, 1);
+  return (
+    <AbsoluteFill
+      style={{
+        // Lower third: usually ground/road, darker and calmer than the middle.
+        justifyContent: "flex-start",
+        alignItems: "center",
+        paddingTop: 1480,
+      }}
+    >
+      <div
+        style={{
+          fontFamily: `"${CAPTION_FONT}", serif`,
+          fontStyle: "italic",
+          fontWeight: 300,
+          fontSize: 190,
+          color: "#ffffff",
+          textShadow: "0 2px 30px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.25)",
+          letterSpacing: `${interpolate(frame, t, [0.16, 0.04], { ...clamp, easing: ease })}em`,
+          opacity: interpolate(frame, t, [0, 1], { ...clamp, easing: ease }),
+          filter: `blur(${interpolate(frame, t, [10, 0], { ...clamp, easing: ease })}px)`,
+          translate: interpolate(frame, t, ["0px 24px", "0px 0px"], { ...clamp, easing: ease }),
+        }}
+      >
+        {text}
       </div>
     </AbsoluteFill>
   );
