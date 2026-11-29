@@ -1,27 +1,30 @@
 #!/usr/bin/env bash
-# 릴스2: three photos/videos stacked top / middle / bottom in a 1080×1920 reel.
+# 릴스2: photos/videos stacked in a 1080×1920 reel (3 thirds by default, -p 2 for halves).
 # All start blurred and turn sharp within 3 s; that part is 7 s. Videos are muted.
 # Any further photos are then shown 1 second each (like 릴스1).
 #
-# Usage: scripts/reels2.sh [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]
+# Usage: scripts/reels2.sh [-p 2|3] [-o OUT.mp4] <panel-1> <panel-2> [<panel-3>] [extra-photo ...]
 set -euo pipefail
 
 OUT=""
-while getopts "o:" opt; do
+PANELS=3
+while getopts "p:o:" opt; do
   case "$opt" in
+    p) PANELS="$OPTARG" ;;
     o) OUT="$OPTARG" ;;
     *) echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]" >&2; exit 1 ;;
   esac
 done
 shift $((OPTIND - 1))
-if [ $# -lt 3 ]; then
-  echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]  (at least 3)" >&2
+case "$PANELS" in 2|3) ;; *) echo "-p must be 2 or 3" >&2; exit 1 ;; esac
+if [ $# -lt "$PANELS" ]; then
+  echo "Usage: $0 [-p 2|3] [-o OUT.mp4] <panels...> [extra-photo ...]  (at least $PANELS files)" >&2
   exit 1
 fi
 
 abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
-SRCS=("$(abs "$1")" "$(abs "$2")" "$(abs "$3")")
-shift 3
+SRCS=()
+for ((k = 0; k < PANELS; k++)); do SRCS+=("$(abs "$1")"); shift; done
 EXTRAS=()
 for f in "$@"; do EXTRAS+=("$(abs "$f")"); done
 
@@ -35,7 +38,7 @@ WORK="$PROJECT/out/reels2-$STAMP.work"
 mkdir -p "$WORK" public/reels2 out
 
 ITEMS=()
-for i in 0 1 2; do
+for ((i = 0; i < PANELS; i++)); do
   f="${SRCS[$i]}"
   ext="$(echo "${f##*.}" | tr 'A-Z' 'a-z')"
   case "$ext" in

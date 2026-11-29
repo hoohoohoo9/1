@@ -1,6 +1,6 @@
 ---
 name: reels2
-description: "릴스2" — make an Instagram Reel (1080×1920 mp4): three photos or videos stacked top / middle / bottom start blurred and turn sharp together within 3 s (7 s), then any other photos follow at 1 second each. Use whenever the user says "릴스2", "릴스2로 만들어줘" or similar with photos/videos attached.
+description: "릴스2" — make an Instagram Reel (1080×1920 mp4): two or three photos or videos stacked (halves or thirds) start blurred and turn sharp together within 3 s (7 s), then any other photos follow at 1 second each. Use whenever the user says "릴스2", "릴스2로 만들어줘" or similar with photos/videos attached.
 ---
 
 # 릴스2
@@ -13,7 +13,9 @@ Make the video and send it back.
 ## What it looks like (agreed with the user, don't change unprompted)
 
 - 1080×1920, 30 fps, **7 seconds total**, no sound (videos are muted).
-- The frame is split into **three stacked panels**, each 1080×640:
+- The frame is split into stacked panels: **two halves (1080×960 each)** or **three thirds
+  (1080×640 each)**, whichever the user asks for. Latest choice (2026-11-29): two halves.
+  Three thirds look like this:
   ```
   ┌─────────┐
   │  1st    │  top
@@ -25,7 +27,8 @@ Make the video and send it back.
   ```
   in the order the user attached them. Each fills its panel (cover; edges cropped). No gaps or black areas.
 - All three start **blurred at the same time** and become the sharp original **within 3 seconds**
-  (gentle ease-in-out; a slight 1.15 → 1 zoom hides the blur edges). Then they stay sharp until 7 s.
+  (gentle ease-in-out). **No zoom in or out**: the framing never moves; the blur uses an
+  edge-duplicating SVG filter so panel edges stay solid. Then they stay sharp until 7 s.
 - Videos play from their start while this happens.
 - **After the 7 s part:** every other attached photo, in the order attached (skipping the three
   used above), is shown for exactly 1 second each, hard cut, filling 1080×1920 (cover crop),
@@ -35,12 +38,12 @@ Make the video and send it back.
 ## How to make it
 
 1. Find the attachments' paths (uploads are under `/root/.claude/uploads/...`, listed in order).
-   Panels: the three the user named, in the order they named them (top, middle, bottom).
-   If they sent exactly three and named none, use them in attached order. If they sent more
-   than three and didn't say which go in the first frame, ask that one question.
+   Panels: the ones the user named, in the order they named them (top first).
+   If they didn't say which go in the first frame (or whether 2 or 3), ask that one question.
 2. Run from the repo:
    ```bash
-   my-video/scripts/reels2.sh <top> <middle> <bottom> [other photos in attached order ...]
+   my-video/scripts/reels2.sh -p 2 <top> <bottom> [other photos in attached order ...]
+   my-video/scripts/reels2.sh -p 3 <top> <middle> <bottom> [other photos ...]
    ```
    Output: `my-video/out/reels2-<timestamp>.mp4`. It fixes phone rotation for photos, copies
    videos as they are, and renders composition `Reels2` (`my-video/src/Reels2.tsx`).
