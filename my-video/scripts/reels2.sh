@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
 # 릴스2: three photos/videos stacked top / middle / bottom in a 1080×1920 reel.
-# All start blurred and turn sharp within 3 s; 7 s total. Videos are muted.
+# All start blurred and turn sharp within 3 s; that part is 7 s. Videos are muted.
+# Any further photos are then shown 1 second each (like 릴스1).
 #
-# Usage: scripts/reels2.sh [-o OUT.mp4] <top> <middle> <bottom>
+# Usage: scripts/reels2.sh [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]
 set -euo pipefail
 
 OUT=""
 while getopts "o:" opt; do
   case "$opt" in
     o) OUT="$OPTARG" ;;
-    *) echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom>" >&2; exit 1 ;;
+    *) echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]" >&2; exit 1 ;;
   esac
 done
 shift $((OPTIND - 1))
-if [ $# -ne 3 ]; then
-  echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom>  (exactly 3 photos or videos)" >&2
+if [ $# -lt 3 ]; then
+  echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]  (at least 3)" >&2
   exit 1
 fi
 
 abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
 SRCS=("$(abs "$1")" "$(abs "$2")" "$(abs "$3")")
+shift 3
+EXTRAS=()
+for f in "$@"; do EXTRAS+=("$(abs "$f")"); done
 
 PROJECT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -n "$OUT" ] && OUT="$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/$(basename "$OUT")" || true
@@ -64,7 +68,22 @@ HS="$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-lin
 # Near-lossless render, then a single high-quality encode.
 npx remotion render Reels2 "$WORK/reel.mp4" --props="$WORK/props.json" \
   --image-format=png --crf=1 --muted "${BROWSER[@]}"
-ffmpeg -loglevel error -y -i "$WORK/reel.mp4" -an -c:v libx264 -profile:v high -crf 12 -preset slow \
-  -tune film -x264-params keyint=60 -pix_fmt yuv420p -movflags +faststart "$OUT"
 
-echo "Done: $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s)"
+# Extra photos: rotate, fill 1080×1920 (crop edges), lossless PNG.
+n=0
+for f in "${EXTRAS[@]}"; do
+  n=$((n + 1))
+  convert "$f" -auto-orient -colorspace sRGB -filter Lanczos -resize '1080x1920^' \
+    -gravity center -extent 1080x1920 "$WORK/$n.png"
+done
+
+ENC=(-an -c:v libx264 -profile:v high -crf 12 -preset slow -tune film -x264-params keyint=60 -pix_fmt yuv420p -movflags +faststart)
+if [ "$n" -gt 0 ]; then
+  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" -framerate 1 -i "$WORK/%d.png" -filter_complex \
+    "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1,format=yuv420p[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p[v]" \
+    -map "[v]" "${ENC[@]}" "$OUT"
+else
+  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" "${ENC[@]}" "$OUT"
+fi
+
+echo "Done: $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s, $n extra photos)"

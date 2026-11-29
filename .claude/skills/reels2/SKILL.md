@@ -1,12 +1,14 @@
 ---
 name: reels2
-description: "릴스2" — make an Instagram Reel (1080×1920 mp4, 7 s) from exactly three photos or videos stacked top / middle / bottom; all three start blurred and turn sharp together within 3 s. Use whenever the user says "릴스2", "릴스2로 만들어줘" or similar with photos/videos attached.
+description: "릴스2" — make an Instagram Reel (1080×1920 mp4): three photos or videos stacked top / middle / bottom start blurred and turn sharp together within 3 s (7 s), then any other photos follow at 1 second each. Use whenever the user says "릴스2", "릴스2로 만들어줘" or similar with photos/videos attached.
 ---
 
 # 릴스2
 
-The user's own name for this recipe. They attach three photos or videos (any mix) and
-say "릴스2로 만들어줘". Make the video and send it back. Don't ask questions first.
+The user's own name for this recipe. They attach photos or videos and say "릴스2로 만들어줘",
+usually naming which three go in the first frame by position in their message
+(e.g. "첫 프레임은 7, 12, 3번째 사진" = 7th on top, 12th in the middle, 3rd at the bottom).
+Make the video and send it back.
 
 ## What it looks like (agreed with the user, don't change unprompted)
 
@@ -25,15 +27,20 @@ say "릴스2로 만들어줘". Make the video and send it back. Don't ask questi
 - All three start **blurred at the same time** and become the sharp original **within 3 seconds**
   (gentle ease-in-out; a slight 1.15 → 1 zoom hides the blur edges). Then they stay sharp until 7 s.
 - Videos play from their start while this happens.
+- **After the 7 s part:** every other attached photo, in the order attached (skipping the three
+  used above), is shown for exactly 1 second each, hard cut, filling 1080×1920 (cover crop),
+  same as 릴스1's part 2.
 - Quality: near-lossless render (PNG frames, CRF 1), then a single final H.264 CRF 12 encode.
 
 ## How to make it
 
-1. Find the three attachments' paths (uploads are under `/root/.claude/uploads/...`, listed in order).
-   If the user sent more or fewer than three, ask which three go top / middle / bottom.
+1. Find the attachments' paths (uploads are under `/root/.claude/uploads/...`, listed in order).
+   Panels: the three the user named, in the order they named them (top, middle, bottom).
+   If they sent exactly three and named none, use them in attached order. If they sent more
+   than three and didn't say which go in the first frame, ask that one question.
 2. Run from the repo:
    ```bash
-   my-video/scripts/reels2.sh <top> <middle> <bottom>
+   my-video/scripts/reels2.sh <top> <middle> <bottom> [other photos in attached order ...]
    ```
    Output: `my-video/out/reels2-<timestamp>.mp4`. It fixes phone rotation for photos, copies
    videos as they are, and renders composition `Reels2` (`my-video/src/Reels2.tsx`).
