@@ -82,6 +82,28 @@ export const RemotionRoot: React.FC = () => {
           points: [],
         }}
       />
+      {/* 릴스1: the standard recipe. scripts/reels1.sh renders it for any photo. */}
+      <Composition
+        id="Reels1"
+        component={PointReveal}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculatePointRevealMetadata}
+        defaultProps={{
+          photo: "street.jpg",
+          photoWidth: 1500,
+          photoHeight: 2000,
+          title: "",
+          style: "grid",
+          underlay: "blur",
+          order: [1, 5, 3, 7, 6, 8, 2, 4, 9],
+          background: "#000000",
+          secondsPerPoint: 0.55,
+          points: [],
+        }}
+      />
     </>
   );
 };

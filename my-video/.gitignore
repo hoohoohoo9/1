@@ -5,3 +5,6 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Photos dropped in for 릴스1 renders
+public/reels1
