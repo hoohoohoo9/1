@@ -4,15 +4,16 @@
 # Any further photos are then shown 1 second each (like 릴스1).
 #
 # Usage: scripts/reels2.sh [-p 2|3] [-d SECONDS] [-c CAPTION] [-o OUT.mp4] <panel-1> <panel-2> [<panel-3>] [extra-photo ...]
-#   -d  length of the panel part (default 7)   -c  caption in the 릴스1 style
-#   -s  seconds each extra photo is shown (default 1)
+#   Defaults (agreed 릴스2): 2 panels, 5 s panel part, extra photos 0.7 s each.
+#   -p  2 or 3 panels   -d  length of the panel part   -c  caption in the 릴스1 style
+#   -s  seconds each extra photo is shown
 set -euo pipefail
 
 OUT=""
-PANELS=3
-DUR=7
+PANELS=2
+DUR=5
 CAPTION=""
-SEC=1
+SEC=0.7
 while getopts "p:d:c:s:o:" opt; do
   case "$opt" in
     s) SEC="$OPTARG" ;;
@@ -77,8 +78,9 @@ HS="$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-lin
 [ -n "$HS" ] && [ -x "$HS" ] && BROWSER=(--browser-executable="$HS")
 
 # Near-lossless render, then a single high-quality encode.
-npx remotion render Reels2 "$WORK/reel.mp4" --props="$WORK/props.json" \
-  --image-format=png --crf=1 --muted "${BROWSER[@]}"
+rm -rf "$WORK/frames"
+npx remotion render Reels2 "$WORK/frames" --sequence --props="$WORK/props.json" \
+  --image-format=png "${BROWSER[@]}"
 
 # Extra photos: rotate, fill 1080×1920 (crop edges), lossless PNG.
 n=0
@@ -88,13 +90,17 @@ for f in "${EXTRAS[@]}"; do
     -gravity center -extent 1080x1920 "$WORK/$n.png"
 done
 
-ENC=(-an -c:v libx264 -profile:v high -crf 12 -preset slow -tune film -x264-params keyint=60 -pix_fmt yuv420p -movflags +faststart)
+# Single high-quality encode, accurate RGB→BT.709 conversion and colour tags so phones show true colours.
+ENC=(-an -c:v libx264 -profile:v high -crf 10 -preset slow -tune film -x264-params keyint=60
+  -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart)
+CONV="scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int"
+REEL=(-framerate 30 -pattern_type glob -i "$WORK/frames/*.png")
 if [ "$n" -gt 0 ]; then
-  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" -framerate "1/$SEC" -i "$WORK/%d.png" -filter_complex \
-    "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1,format=yuv420p[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p[v]" \
+  ffmpeg -loglevel error -y "${REEL[@]}" -framerate "1/$SEC" -i "$WORK/%d.png" -filter_complex \
+    "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1[b];[a][b]concat=n=2:v=1:a=0,$CONV,format=yuv420p[v]" \
     -map "[v]" "${ENC[@]}" "$OUT"
 else
-  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" "${ENC[@]}" "$OUT"
+  ffmpeg -loglevel error -y "${REEL[@]}" -vf "$CONV,format=yuv420p" "${ENC[@]}" "$OUT"
 fi
 
 echo "Done: $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s, $n extra photos)"
