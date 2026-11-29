@@ -1,6 +1,6 @@
 import { Composition } from "remotion";
 import { calculatePointRevealMetadata, PointReveal } from "./PointReveal";
-import { Reels2 } from "./Reels2";
+import { calculateReels2Metadata, Reels2 } from "./Reels2";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -116,12 +116,15 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+        calculateMetadata={calculateReels2Metadata}
         defaultProps={{
           items: [
             { src: "reels2/sample-1.jpg", type: "image" as const },
             { src: "reels2/sample-2.jpg", type: "image" as const },
             { src: "reels2/sample-3.jpg", type: "image" as const },
           ],
+          caption: "",
+          durationSeconds: 7,
         }}
       />
     </>

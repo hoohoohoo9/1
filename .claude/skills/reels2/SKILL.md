@@ -30,7 +30,12 @@ Make the video and send it back.
   (gentle ease-in-out). **No zoom in or out**: the framing never moves; the blur uses an
   edge-duplicating SVG filter so panel edges stay solid. Then they stay sharp until 7 s.
 - Videos play from their start while this happens.
-- **After the 7 s part:** every other attached photo, in the order attached (skipping the three
+- **Panel part length:** 7 s by default; the user may ask to cut it shorter (they cut it to 5 s
+  for the Cassis reel). Pass `-d SECONDS`.
+- **Caption (only if the user gives one, e.g. "Cassis"):** exactly the 릴스1 caption: Cormorant
+  Garamond Italic 400, white, 133 px, level line with letters leaning an extra 10°, 75% opacity,
+  centred one third down the frame, fades in 0.4–2.4 s, only during the panel part. Pass `-c TEXT`.
+- **After the panel part:** every other attached photo, in the order attached (skipping the three
   used above), is shown for exactly 1 second each, hard cut, filling 1080×1920 (cover crop),
   same as 릴스1's part 2.
 - Quality: near-lossless render (PNG frames, CRF 1), then a single final H.264 CRF 12 encode.
@@ -42,7 +47,7 @@ Make the video and send it back.
    If they didn't say which go in the first frame (or whether 2 or 3), ask that one question.
 2. Run from the repo:
    ```bash
-   my-video/scripts/reels2.sh -p 2 <top> <bottom> [other photos in attached order ...]
+   my-video/scripts/reels2.sh -p 2 [-d 5] [-c "Cassis"] <top> <bottom> [other photos in attached order ...]
    my-video/scripts/reels2.sh -p 3 <top> <middle> <bottom> [other photos ...]
    ```
    Output: `my-video/out/reels2-<timestamp>.mp4`. It fixes phone rotation for photos, copies

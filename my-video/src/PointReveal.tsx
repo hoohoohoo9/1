@@ -255,7 +255,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
 };
 
 // Fades in softly (blur → sharp, letters drawing slightly together) and stays.
-const Caption: React.FC<{ text: string }> = ({ text }) => {
+export const Caption: React.FC<{ text: string }> = ({ text }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = [0.4 * fps, 2.4 * fps];

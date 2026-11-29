@@ -1,6 +1,7 @@
 import React from "react";
 import {
   AbsoluteFill,
+  CalculateMetadataFunction,
   Easing,
   Img,
   interpolate,
@@ -9,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { Caption } from "./PointReveal";
 
 // 릴스2: the 1080×1920 frame is split into stacked panels (2 halves or 3 thirds).
 // Each panel holds a photo or a video. All start blurred together and become sharp
@@ -21,6 +23,17 @@ export type Reels2Item = {
 
 export type Reels2Props = {
   readonly items: Reels2Item[];
+  // Same caption look and position as 릴스1 (e.g. a place name). Empty = none.
+  readonly caption?: string;
+  // Length of this part in seconds (default 7).
+  readonly durationSeconds?: number;
+};
+
+export const calculateReels2Metadata: CalculateMetadataFunction<Reels2Props> = ({
+  props,
+}) => {
+  const fps = 30;
+  return { durationInFrames: Math.round((props.durationSeconds ?? 7) * fps), fps };
 };
 
 export const UNBLUR_SECONDS = 3;
@@ -29,7 +42,7 @@ const MAX_BLUR = 30; // px at the start
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.bezier(0.37, 0, 0.63, 1); // gentle ease-in-out
 
-export const Reels2: React.FC<Reels2Props> = ({ items }) => {
+export const Reels2: React.FC<Reels2Props> = ({ items, caption }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
       {items.slice(0, 3).map((item, i, all) => (
@@ -41,6 +54,7 @@ export const Reels2: React.FC<Reels2Props> = ({ items }) => {
           height={1920 / all.length}
         />
       ))}
+      {caption ? <Caption text={caption} /> : null}
     </AbsoluteFill>
   );
 };

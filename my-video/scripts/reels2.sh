@@ -3,13 +3,18 @@
 # All start blurred and turn sharp within 3 s; that part is 7 s. Videos are muted.
 # Any further photos are then shown 1 second each (like 릴스1).
 #
-# Usage: scripts/reels2.sh [-p 2|3] [-o OUT.mp4] <panel-1> <panel-2> [<panel-3>] [extra-photo ...]
+# Usage: scripts/reels2.sh [-p 2|3] [-d SECONDS] [-c CAPTION] [-o OUT.mp4] <panel-1> <panel-2> [<panel-3>] [extra-photo ...]
+#   -d  length of the panel part (default 7)   -c  caption in the 릴스1 style
 set -euo pipefail
 
 OUT=""
 PANELS=3
-while getopts "p:o:" opt; do
+DUR=7
+CAPTION=""
+while getopts "p:d:c:o:" opt; do
   case "$opt" in
+    d) DUR="$OPTARG" ;;
+    c) CAPTION="$OPTARG" ;;
     p) PANELS="$OPTARG" ;;
     o) OUT="$OPTARG" ;;
     *) echo "Usage: $0 [-o OUT.mp4] <top> <middle> <bottom> [extra-photo ...]" >&2; exit 1 ;;
@@ -55,11 +60,11 @@ for ((i = 0; i < PANELS; i++)); do
 done
 
 node -e '
-const a = process.argv.slice(1);
+const [dur, caption, ...a] = process.argv.slice(1);
 const items = [];
 for (let i = 0; i < a.length; i += 2) items.push({ src: a[i], type: a[i + 1] });
-process.stdout.write(JSON.stringify({ items }));
-' "${ITEMS[@]}" > "$WORK/props.json"
+process.stdout.write(JSON.stringify({ items, caption, durationSeconds: +dur }));
+' "$DUR" "$CAPTION" "${ITEMS[@]}" > "$WORK/props.json"
 
 [ -d node_modules ] || npm install
 
