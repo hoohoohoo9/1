@@ -5,14 +5,17 @@
 #
 # Usage: scripts/reels2.sh [-p 2|3] [-d SECONDS] [-c CAPTION] [-o OUT.mp4] <panel-1> <panel-2> [<panel-3>] [extra-photo ...]
 #   -d  length of the panel part (default 7)   -c  caption in the 릴스1 style
+#   -s  seconds each extra photo is shown (default 1)
 set -euo pipefail
 
 OUT=""
 PANELS=3
 DUR=7
 CAPTION=""
-while getopts "p:d:c:o:" opt; do
+SEC=1
+while getopts "p:d:c:s:o:" opt; do
   case "$opt" in
+    s) SEC="$OPTARG" ;;
     d) DUR="$OPTARG" ;;
     c) CAPTION="$OPTARG" ;;
     p) PANELS="$OPTARG" ;;
@@ -87,7 +90,7 @@ done
 
 ENC=(-an -c:v libx264 -profile:v high -crf 12 -preset slow -tune film -x264-params keyint=60 -pix_fmt yuv420p -movflags +faststart)
 if [ "$n" -gt 0 ]; then
-  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" -framerate 1 -i "$WORK/%d.png" -filter_complex \
+  ffmpeg -loglevel error -y -i "$WORK/reel.mp4" -framerate "1/$SEC" -i "$WORK/%d.png" -filter_complex \
     "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1,format=yuv420p[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p[v]" \
     -map "[v]" "${ENC[@]}" "$OUT"
 else

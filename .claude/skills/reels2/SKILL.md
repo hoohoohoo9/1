@@ -35,6 +35,10 @@ Make the video and send it back.
 - **Caption (only if the user gives one, e.g. "Cassis"):** exactly the 릴스1 caption: Cormorant
   Garamond Italic 400, white, 133 px, level line with letters leaning an extra 10°, 75% opacity,
   centred one third down the frame, fades in 0.4–2.4 s, only during the panel part. Pass `-c TEXT`.
+- **Per-photo time:** 1 s by default; the user asked for 0.7 s for the Cassis reel. Pass `-s SECONDS`.
+- **Mixing:** the user dislikes similar photos back to back (e.g. several big-sky or harbour shots
+  in a row). When asked to mix, order the extra photos so sky-heavy, little-sky and in-between shots
+  alternate and the same subject (harbour, market, castle, square) is a few photos apart.
 - **After the panel part:** every other attached photo, in the order attached (skipping the three
   used above), is shown for exactly 1 second each, hard cut, filling 1080×1920 (cover crop),
   same as 릴스1's part 2.
@@ -47,7 +51,7 @@ Make the video and send it back.
    If they didn't say which go in the first frame (or whether 2 or 3), ask that one question.
 2. Run from the repo:
    ```bash
-   my-video/scripts/reels2.sh -p 2 [-d 5] [-c "Cassis"] <top> <bottom> [other photos in attached order ...]
+   my-video/scripts/reels2.sh -p 2 [-d 5] [-s 0.7] [-c "Cassis"] <top> <bottom> [other photos ...]
    my-video/scripts/reels2.sh -p 3 <top> <middle> <bottom> [other photos ...]
    ```
    Output: `my-video/out/reels2-<timestamp>.mp4`. It fixes phone rotation for photos, copies
