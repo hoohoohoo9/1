@@ -76,6 +76,7 @@ export const RemotionRoot: React.FC = () => {
           title: "",
           style: "grid",
           underlay: "blur",
+          order: [1, 5, 3, 7, 6, 8, 2, 4, 9],
           background: "#000000",
           secondsPerPoint: 0.55,
           points: [],

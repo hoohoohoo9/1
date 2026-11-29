@@ -44,6 +44,7 @@ const schedule = (
   secondsPerPoint: number,
   soft: boolean,
   grid = false,
+  order?: number[],
 ) => {
   if (grid) {
     // 3×3 tiles, each fading in on its own, in a shuffled (but repeatable) order.
@@ -54,7 +55,10 @@ const schedule = (
       }
     }
     const items: Scheduled[] = tiles
-      .map((tile, i) => ({ tile, key: random(`grid-${i}`) }))
+      .map((tile, i) => ({
+        tile,
+        key: order && order.includes(i + 1) ? order.indexOf(i + 1) : 100 + random(`grid-${i}`),
+      }))
       .sort((a, b) => a.key - b.key)
       // Slightly irregular spacing so it doesn't tick like a metronome.
       .map(({ tile }, k) => ({
@@ -92,10 +96,10 @@ const schedule = (
       });
     }
   }
-  const order = cells
+  const fillOrder = cells
     .map((cell, i) => ({ cell, key: random(`fill-${i}`) }))
     .sort((a, b) => a.key - b.key);
-  order.forEach(({ cell }, k) => {
+  fillOrder.forEach(({ cell }, k) => {
     items.push({
       point: cell,
       start:
@@ -123,6 +127,9 @@ export type PointRevealProps = {
   // "blur": instead of an empty background, the whole photo sits underneath,
   // blurred and dimmed, so the frame is never empty.
   readonly underlay?: "none" | "blur";
+  // Grid style only: tile numbers in the order they appear (1 2 3 / 4 5 6 / 7 8 9).
+  // Random order if omitted.
+  readonly order?: number[];
 };
 
 const INTRO_SECONDS = 0.6;
@@ -146,6 +153,7 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
     props.secondsPerPoint,
     props.style !== "pop" && props.style !== undefined,
     props.style === "grid",
+    props.order,
   );
   const seconds = revealStart + REVEAL_SECONDS + HOLD_SECONDS;
   return { durationInFrames: Math.ceil(seconds * fps), fps };
@@ -163,6 +171,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   style = "pop",
   background = "#ffffff",
   underlay = "none",
+  order,
 }) => {
   const { fps } = useVideoConfig();
   const soft = style !== "pop";
@@ -171,7 +180,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   const coverScale = Math.max(1080 / photoWidth, 1920 / photoHeight);
   const boxWidth = soft ? photoWidth * coverScale : BOX_WIDTH;
   const boxHeight = soft ? photoHeight * coverScale : (BOX_WIDTH * photoHeight) / photoWidth;
-  const plan = schedule(points, secondsPerPoint, soft, grid);
+  const plan = schedule(points, secondsPerPoint, soft, grid, order);
   const revealStart = plan.revealStart * fps;
 
   return (
