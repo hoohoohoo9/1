@@ -257,12 +257,15 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
   const t = [0.4 * fps, 2.4 * fps];
   const ease = Easing.bezier(0.22, 1, 0.36, 1);
   return (
-    <AbsoluteFill
+    // Centred on the line between grid rows 1–2–3 and 4–5–6 (one third down), tilted.
+    <div
       style={{
-        // Lower third: usually ground/road, darker and calmer than the middle.
-        justifyContent: "flex-start",
-        alignItems: "center",
-        paddingTop: 1480,
+        position: "absolute",
+        left: 540,
+        top: 1920 / 3,
+        translate: "-50% -50%",
+        rotate: "-10deg",
+        whiteSpace: "nowrap",
       }}
     >
       <div
@@ -270,18 +273,18 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
           fontFamily: `"${CAPTION_FONT}", serif`,
           fontStyle: "italic",
           fontWeight: 300,
-          fontSize: 190,
+          fontSize: 133, // 70% of the original 190
           color: "#ffffff",
           textShadow: "0 2px 30px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.25)",
           letterSpacing: `${interpolate(frame, t, [0.16, 0.04], { ...clamp, easing: ease })}em`,
-          opacity: interpolate(frame, t, [0, 1], { ...clamp, easing: ease }),
+          opacity: interpolate(frame, t, [0, 0.9], { ...clamp, easing: ease }),
           filter: `blur(${interpolate(frame, t, [10, 0], { ...clamp, easing: ease })}px)`,
           translate: interpolate(frame, t, ["0px 24px", "0px 0px"], { ...clamp, easing: ease }),
         }}
       >
         {text}
       </div>
-    </AbsoluteFill>
+    </div>
   );
 };
 
