@@ -140,8 +140,8 @@ export type PointRevealProps = {
 const CAPTION_FONT = "Cormorant Garamond";
 loadFont({
   family: CAPTION_FONT,
-  url: staticFile("fonts/cormorant-garamond-latin-300-italic.woff2"),
-  weight: "300",
+  url: staticFile("fonts/cormorant-garamond-latin-400-italic.woff2"),
+  weight: "400",
   style: "italic",
 });
 
@@ -257,14 +257,14 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
   const t = [0.4 * fps, 2.4 * fps];
   const ease = Easing.bezier(0.22, 1, 0.36, 1);
   return (
-    // Centred on the line between grid rows 1–2–3 and 4–5–6 (one third down), tilted.
+    // Centred on the line between grid rows 1–2–3 and 4–5–6 (one third down).
+    // The line stays level; the letters lean an extra 10° (skew), like a stronger italic.
     <div
       style={{
         position: "absolute",
         left: 540,
         top: 1920 / 3,
-        translate: "-50% -50%",
-        rotate: "-10deg",
+        transform: "translate(-50%, -50%) skewX(-10deg)",
         whiteSpace: "nowrap",
       }}
     >
@@ -272,12 +272,12 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
         style={{
           fontFamily: `"${CAPTION_FONT}", serif`,
           fontStyle: "italic",
-          fontWeight: 300,
+          fontWeight: 400, // ~30% heavier than the earlier 300
           fontSize: 133, // 70% of the original 190
           color: "#ffffff",
           textShadow: "0 2px 30px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.25)",
           letterSpacing: `${interpolate(frame, t, [0.16, 0.04], { ...clamp, easing: ease })}em`,
-          opacity: interpolate(frame, t, [0, 0.9], { ...clamp, easing: ease }),
+          opacity: interpolate(frame, t, [0, 0.75], { ...clamp, easing: ease }),
           filter: `blur(${interpolate(frame, t, [10, 0], { ...clamp, easing: ease })}px)`,
           translate: interpolate(frame, t, ["0px 24px", "0px 0px"], { ...clamp, easing: ease }),
         }}
