@@ -133,6 +133,8 @@ export type PointRevealProps = {
   readonly order?: number[];
   // Seconds the finished photo stays on screen at the end (default 2).
   readonly holdSeconds?: number;
+  // Fixed total length in seconds; overrides the computed length (cuts the end).
+  readonly durationSeconds?: number;
   // Optional word shown over the video (e.g. a place name), in a thin italic serif.
   readonly caption?: string;
 };
@@ -168,7 +170,9 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
     props.style === "grid",
     props.order,
   );
-  const seconds = revealStart + REVEAL_SECONDS + (props.holdSeconds ?? HOLD_SECONDS);
+  const seconds =
+    props.durationSeconds ??
+    revealStart + REVEAL_SECONDS + (props.holdSeconds ?? HOLD_SECONDS);
   return { durationInFrames: Math.ceil(seconds * fps), fps };
 };
 

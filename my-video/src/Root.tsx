@@ -102,6 +102,9 @@ export const RemotionRoot: React.FC = () => {
           background: "#000000",
           secondsPerPoint: 0.55,
           points: [],
+          // Ends ~0.3 s after the last tile is in (agreed with the user).
+          durationSeconds: 6.77,
+          caption: "",
         }}
       />
     </>
