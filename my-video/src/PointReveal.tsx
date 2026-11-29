@@ -130,6 +130,8 @@ export type PointRevealProps = {
   // Grid style only: tile numbers in the order they appear (1 2 3 / 4 5 6 / 7 8 9).
   // Random order if omitted.
   readonly order?: number[];
+  // Seconds the finished photo stays on screen at the end (default 2).
+  readonly holdSeconds?: number;
 };
 
 const INTRO_SECONDS = 0.6;
@@ -155,7 +157,7 @@ export const calculatePointRevealMetadata: CalculateMetadataFunction<
     props.style === "grid",
     props.order,
   );
-  const seconds = revealStart + REVEAL_SECONDS + HOLD_SECONDS;
+  const seconds = revealStart + REVEAL_SECONDS + (props.holdSeconds ?? HOLD_SECONDS);
   return { durationInFrames: Math.ceil(seconds * fps), fps };
 };
 
