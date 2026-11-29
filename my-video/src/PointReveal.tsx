@@ -110,6 +110,9 @@ export type PointRevealProps = {
   // "grid": the photo is split into 3×3 tiles that fade in one by one in random order.
   readonly style?: "pop" | "soft" | "grid";
   readonly background?: string;
+  // "blur": instead of an empty background, the whole photo sits underneath,
+  // blurred and dimmed, so the frame is never empty.
+  readonly underlay?: "none" | "blur";
 };
 
 const INTRO_SECONDS = 0.6;
@@ -149,6 +152,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
   secondsPerPoint,
   style = "pop",
   background = "#ffffff",
+  underlay = "none",
 }) => {
   const { fps } = useVideoConfig();
   const soft = style !== "pop";
@@ -172,6 +176,20 @@ export const PointReveal: React.FC<PointRevealProps> = ({
           height: boxHeight,
         }}
       >
+        {underlay === "blur" ? (
+          <Img
+            src={staticFile(photo)}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              filter: "blur(40px) brightness(0.55) saturate(0.8)",
+              scale: 1.1,
+            }}
+          />
+        ) : null}
         <Sequence from={Math.round(revealStart)} layout="none">
           <FullPhoto src={staticFile(photo)} soft={soft} />
         </Sequence>

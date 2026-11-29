@@ -75,6 +75,7 @@ export const RemotionRoot: React.FC = () => {
           photoHeight: 2000,
           title: "",
           style: "grid",
+          underlay: "blur",
           background: "#000000",
           secondsPerPoint: 0.6,
           points: [],
