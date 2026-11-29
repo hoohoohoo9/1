@@ -37,6 +37,7 @@ const FILL_STEP_SECONDS = 0.3;
 type Scheduled = { point: Point; start: number };
 
 const GRID = 3;
+const TILE_FADE_SECONDS = 2.2;
 
 const schedule = (
   points: Point[],
@@ -55,10 +56,19 @@ const schedule = (
     const items: Scheduled[] = tiles
       .map((tile, i) => ({ tile, key: random(`grid-${i}`) }))
       .sort((a, b) => a.key - b.key)
-      .map(({ tile }, k) => ({ point: tile, start: INTRO_SECONDS + k * secondsPerPoint }));
+      // Slightly irregular spacing so it doesn't tick like a metronome.
+      .map(({ tile }, k) => ({
+        point: tile,
+        start:
+          INTRO_SECONDS +
+          k * secondsPerPoint +
+          (random(`grid-jitter-${k}`) - 0.5) * 0.3 * secondsPerPoint,
+      }));
     return {
       items,
-      revealStart: INTRO_SECONDS + tiles.length * secondsPerPoint + 0.4,
+      // Let the last tiles finish most of their (long) fade first.
+      revealStart:
+        INTRO_SECONDS + tiles.length * secondsPerPoint + TILE_FADE_SECONDS * 0.7,
     };
   }
   const items: Scheduled[] = points.map((p, i) => {
@@ -345,7 +355,7 @@ const SoftPiece: React.FC<{
 // feathered, so neighbouring tiles overlap and no hard grid lines show.
 // The fade only covers the extra margin; the cell itself is fully opaque, so
 // once neighbours are in, they overlap without leaving a seam.
-const TILE_OVERLAP = 0.18; // fraction of a cell added on every side
+const TILE_OVERLAP = 0.3; // fraction of a cell added on every side
 const EDGE_STOP = `${((TILE_OVERLAP / (1 + 2 * TILE_OVERLAP)) * 100).toFixed(2)}%`;
 const EDGE_END = `${(100 - (TILE_OVERLAP / (1 + 2 * TILE_OVERLAP)) * 100).toFixed(2)}%`;
 const TILE_EDGE = `linear-gradient(to right, transparent, black ${EDGE_STOP}, black ${EDGE_END}, transparent), linear-gradient(to bottom, transparent, black ${EDGE_STOP}, black ${EDGE_END}, transparent)`;
@@ -364,7 +374,7 @@ const GridTile: React.FC<{
   const top = point.y * boxHeight - ch * TILE_OVERLAP;
   const width = cw * (1 + 2 * TILE_OVERLAP);
   const height = ch * (1 + 2 * TILE_OVERLAP);
-  const t = [0, 1.0 * fps];
+  const t = [0, TILE_FADE_SECONDS * fps];
   return (
     <div
       style={{
@@ -380,9 +390,12 @@ const GridTile: React.FC<{
         WebkitMaskComposite: "source-in",
         opacity: interpolate(frame, t, [0, 1], {
           ...clamp,
-          easing: Easing.bezier(0.45, 0, 0.55, 1),
+          easing: Easing.bezier(0.37, 0, 0.63, 1), // gentle ease-in-out
         }),
-        filter: `blur(${interpolate(frame, t, [6, 0], clamp)}px)`,
+        filter: `blur(${interpolate(frame, t, [14, 0], {
+          ...clamp,
+          easing: Easing.bezier(0.33, 1, 0.68, 1),
+        })}px)`,
       }}
     >
       <Img
