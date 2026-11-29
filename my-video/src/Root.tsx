@@ -1,5 +1,6 @@
 import { Composition } from "remotion";
 import { calculatePointRevealMetadata, PointReveal } from "./PointReveal";
+import { Reels2 } from "./Reels2";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -105,6 +106,22 @@ export const RemotionRoot: React.FC = () => {
           // Ends ~0.3 s after the last tile is in (agreed with the user).
           durationSeconds: 6.77,
           caption: "",
+        }}
+      />
+      {/* 릴스2: three stacked panels, blurred → sharp within 3 s, 7 s total. scripts/reels2.sh */}
+      <Composition
+        id="Reels2"
+        component={Reels2}
+        durationInFrames={210}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          items: [
+            { src: "reels2/sample-1.jpg", type: "image" as const },
+            { src: "reels2/sample-2.jpg", type: "image" as const },
+            { src: "reels2/sample-3.jpg", type: "image" as const },
+          ],
         }}
       />
     </>
