@@ -54,8 +54,14 @@ panel() { # spec label secs
     IN+=(-t "$3" -i "$src")
     F+="[$n:v]fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,crop=1080:960:0:$y,setsar=1,format=yuv420p[$2];"
   else
-    photo_png "$src" 1080 1920
-    convert "$PNG" -crop "1080x960+0+$y" +repage "$PNG"
+    # Photos fill the half directly (keeps far more of a landscape shot than cutting a band
+    # out of a full-screen crop). @Y, if given, shifts the band like for videos.
+    if [[ "$1" == *@* ]]; then
+      photo_png "$src" 1080 1920
+      convert "$PNG" -crop "1080x960+0+$y" +repage "$PNG"
+    else
+      photo_png "$src" 1080 960
+    fi
     IN+=(-loop 1 -framerate $FPS -t "$3" -i "$PNG")
     F+="[$n:v]$TOYUV,setsar=1[$2];"
   fi
