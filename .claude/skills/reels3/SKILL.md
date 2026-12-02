@@ -1,26 +1,30 @@
 ---
 name: reels3
-description: "릴스3" — make an Instagram Reel (1080×1920 mp4) from the user's videos and photos: two videos play stacked as top/bottom halves for 4 s, then the other videos (2.5 s each) and photos (1 s each) follow in a mixed order. No effects, no sound, maximum quality. Use whenever the user says "릴스3", "릴스3로 만들어줘" or similar with videos/photos attached.
+description: "릴스3" — make an Instagram Reel (1080×1920 mp4) from the user's videos and photos: two clips (videos, or a photo and a video) stacked as top/bottom halves for 4 s with an optional city name between them, then the other videos (2.5 s each) and photos (1 s each) follow in a mixed order. No effects, no sound, maximum quality. Use whenever the user says "릴스3", "릴스3로 만들어줘" or similar with videos/photos attached.
 ---
 
 # 릴스3
 
-The user's own name for this recipe (saved 2026-12-02 from the Budapest reel). They attach
+The user's own name for this recipe (saved 2026-12-02 from the Budapest reel, final version
+`budapest-reel-10`; see "Reference build" below). They attach
 videos and photos and say "릴스3로 만들어줘". Make the video and send it back.
 
 ## What it looks like (agreed with the user, don't change unprompted)
 
 **First scene (4 s)**
-- 1080×1920, 30 fps. Two videos play at the same time, stacked as **top and bottom halves**
-  (1080×960 each). Each is scaled to fill 1080×1920 (cover) and then a 960 px-high band is cut
-  out of it. No blur, no zoom, no transitions.
+- 1080×1920, 30 fps. Two clips play at the same time, stacked as **top and bottom halves**
+  (1080×960 each). Usually two videos; a photo can take one half (the user replaced a half with a
+  photo). A video is scaled to fill 1080×1920 (cover) and then a 960 px-high band is cut out of it.
+  No blur, no zoom animation, no transitions.
+- **Keep each half's main subject in the centre of its half** (the user asked for the parliament
+  to be centred). Check with centre lines drawn on a still before rendering.
 - Pick the band so the main subject is in it. Look at frames first (scale to 1080×1920 with a
   240 px grid) and set the offset: e.g. the tram video needed `@900` so the tram is the star;
   the far-away parliament needed `@360`. Default `@480` = centre.
 - **Zooming a half** (e.g. "확대해서 물결이랑 국회의사당 같이"): use `@crop=W:H:X:Y` on the ORIGINAL
   video's pixels (4K phone clips are 2160×3840). Keep W ≥ 1080 so it is never upscaled (2× is the
   most zoom with no quality loss) and W:H ≈ 9:8. Try crops on a still frame first.
-  Budapest example: far parliament `@crop=1350:1200:485:1330`.
+  Budapest example: far parliament, centred with ripples below `@crop=1350:1200:485:1060`.
 - A photo in a half is fitted straight into 1080×960 (keeps more of a landscape photo).
 - Which two videos: the ones the user names (e.g. "1, 2번째 보낸 영상" = by the order they sent
   them). If unclear, ask that one question.
@@ -30,7 +34,7 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
   opacity) but **no effect: fully visible from the very first frame**, shown only during the first
   scene (every one of its frames). Agreed for 릴스3: **93 px**
   (70% of 릴스1's 133) and centred **between the two halves (y = 960)**.
-- Before putting text into the video, the user likes to see it on a still first: capture a first-scene
+- If the user asks to see it first ("우선 사진으로"), capture a first-scene
   frame to `my-video/public/preview/first.png` and render
   `npx remotion still CaptionPreview out/x.png --frame=90 --props='{"image":"preview/first.png","text":"…","top":960,"size":93}'`.
 - In the video: `-c "Budapest"` (with `-y` centre px and `-z` size px for one-off changes). The text
@@ -70,6 +74,19 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
 3. Check: frame count, and a contact sheet with one frame per segment (order, crops, no black).
 4. Send the mp4 (SendUserFile, display "attach"). Reply in Korean, short and plain; list the order
    in words (mark videos with 🎬) so the user can point at items by time or position.
+
+## Reference build (Budapest, approved)
+
+```bash
+U=/root/.claude/uploads/<session>
+my-video/scripts/reels3.sh -c Budapest \
+  "$U/<front parliament photo>.webp" \
+  "$U/<far parliament video>.mp4@crop=1350:1200:485:1060" \
+  <tram video> <photos and videos in the agreed order ...>
+```
+Top half: photo (fitted to 1080×960). Bottom half: 4K video zoomed 1.6× from the original pixels,
+parliament centred. "Budapest" 93 px, static, centred between the halves. Then the tram video,
+then photos at 1 s and videos at 2.5 s.
 
 One-off changes apply to that video only unless the user says they should become the new 릴스3;
 then update `my-video/scripts/reels3.sh` and this file.
