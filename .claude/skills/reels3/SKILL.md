@@ -1,0 +1,59 @@
+---
+name: reels3
+description: "릴스3" — make an Instagram Reel (1080×1920 mp4) from the user's videos and photos: two videos play stacked as top/bottom halves for 4 s, then the other videos (2.5 s each) and photos (1 s each) follow in a mixed order. No effects, no sound, maximum quality. Use whenever the user says "릴스3", "릴스3로 만들어줘" or similar with videos/photos attached.
+---
+
+# 릴스3
+
+The user's own name for this recipe (saved 2026-12-02 from the Budapest reel). They attach
+videos and photos and say "릴스3로 만들어줘". Make the video and send it back.
+
+## What it looks like (agreed with the user, don't change unprompted)
+
+**First scene (4 s)**
+- 1080×1920, 30 fps. Two videos play at the same time, stacked as **top and bottom halves**
+  (1080×960 each). Each is scaled to fill 1080×1920 (cover) and then a 960 px-high band is cut
+  out of it. No blur, no zoom, no transitions.
+- Pick the band so the main subject is in it. Look at frames first (scale to 1080×1920 with a
+  240 px grid) and set the offset: e.g. the tram video needed `@900` so the tram is the star;
+  the far-away parliament needed `@360`. Default `@480` = centre.
+- Which two videos: the ones the user names (e.g. "1, 2번째 보낸 영상" = by the order they sent
+  them). If unclear, ask that one question.
+
+**After that**
+- Every other video plays **2.5 s** (from its start), every photo shows **1 s**; hard cuts; each
+  fills 1080×1920 (cover crop, edges cut — say so if a landscape clip loses a lot).
+- **Mix the order** unless the user gives one: similar shots must not sit together (e.g. gold
+  night parliament, silhouettes at dusk, bridges, trams, window views). Spread the videos out.
+  End on a strong shot.
+- If the user later moves, swaps, or deletes items, do exactly that, even if it puts similar shots
+  together; just mention it once.
+- No sound (the user adds music in Instagram). No text unless asked.
+
+**Duplicates**
+- If two uploads are the same footage (e.g. `x.MOV` and a trimmed `x_1.mp4`), use one and say so.
+
+**Quality (the user said: absolutely no quality loss)**
+- Photos: EXIF-rotated and Lanczos-resized from the originals to lossless PNG. Videos: cut from
+  the originals. One single encode at the end: H.264 CRF 10, slow preset, accurate BT.709
+  conversion with colour tags. Never re-encode a finished file; for any change, rebuild from the
+  originals with the script.
+- After building, measure: frame count must equal 120 + 75 × videos + 30 × photos; spot-check
+  quality with PSNR against the source (videos came out ~53 dB, photos ~42 dB).
+
+## How to make it
+
+1. Inspect the uploads (`/root/.claude/uploads/...`): `ffprobe` each video (size, fps, length)
+   and grab a frame or two to see what is in it.
+2. Run from the repo:
+   ```bash
+   my-video/scripts/reels3.sh "<top>[@Y]" "<bottom>[@Y]" <item> <item> ...
+   ```
+   Items are videos or photos in the final order. Options for one-off changes:
+   `-d` first-scene seconds (4), `-v` seconds per video (2.5), `-s` seconds per photo (1), `-o` output.
+3. Check: frame count, and a contact sheet with one frame per segment (order, crops, no black).
+4. Send the mp4 (SendUserFile, display "attach"). Reply in Korean, short and plain; list the order
+   in words (mark videos with 🎬) so the user can point at items by time or position.
+
+One-off changes apply to that video only unless the user says they should become the new 릴스3;
+then update `my-video/scripts/reels3.sh` and this file.
