@@ -27,7 +27,8 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
 
 **Caption (only if the user gives one, e.g. a city name "Budapest")**
 - Same look as 릴스1 (Cormorant Garamond Italic 400, white, letters leaning an extra 10°, 75%
-  opacity, fades in 0.4–2.4 s), shown only during the first scene. Agreed for 릴스3: **93 px**
+  opacity) but **no effect: fully visible from the very first frame**, shown only during the first
+  scene (every one of its frames). Agreed for 릴스3: **93 px**
   (70% of 릴스1's 133) and centred **between the two halves (y = 960)**.
 - Before putting text into the video, the user likes to see it on a still first: capture a first-scene
   frame to `my-video/public/preview/first.png` and render

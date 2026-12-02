@@ -88,7 +88,7 @@ if [ -n "$CAPTION" ]; then
   IN+=(-framerate $FPS -pattern_type glob -i "$WORK/caption/*.png"); cap=$n; n=$((n + 1))
   # Blend straight onto the 4:2:0 footage (no extra chroma resampling of the video).
   F+="[top][bot]vstack,format=yuv420p[stk];[$cap:v]format=rgba[cap];"
-  F+="[stk][cap]overlay=format=yuv420:eof_action=pass,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
+  F+="[stk][cap]overlay=format=yuv420:eof_action=repeat,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
 else
   F+="[top][bot]vstack,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
 fi

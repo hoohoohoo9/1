@@ -255,14 +255,16 @@ export const PointReveal: React.FC<PointRevealProps> = ({
 };
 
 // Fades in softly (blur → sharp, letters drawing slightly together) and stays.
-export const Caption: React.FC<{ text: string; top?: number; size?: number }> = ({
-  text,
-  top = 1920 / 3,
-  size = 133,
-}) => {
-  const frame = useCurrentFrame();
+export const Caption: React.FC<{
+  text: string;
+  top?: number;
+  size?: number;
+  animate?: boolean; // false = shown in its final state from the first frame
+}> = ({ text, top = 1920 / 3, size = 133, animate = true }) => {
+  const current = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = [0.4 * fps, 2.4 * fps];
+  const frame = animate ? current : t[1];
   const ease = Easing.bezier(0.22, 1, 0.36, 1);
   return (
     // Centred on the line between grid rows 1–2–3 and 4–5–6 (one third down).
