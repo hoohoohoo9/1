@@ -17,6 +17,11 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
 - Pick the band so the main subject is in it. Look at frames first (scale to 1080×1920 with a
   240 px grid) and set the offset: e.g. the tram video needed `@900` so the tram is the star;
   the far-away parliament needed `@360`. Default `@480` = centre.
+- **Zooming a half** (e.g. "확대해서 물결이랑 국회의사당 같이"): use `@crop=W:H:X:Y` on the ORIGINAL
+  video's pixels (4K phone clips are 2160×3840). Keep W ≥ 1080 so it is never upscaled (2× is the
+  most zoom with no quality loss) and W:H ≈ 9:8. Try crops on a still frame first.
+  Budapest example: far parliament `@crop=1350:1200:485:1330`.
+- A photo in a half is fitted straight into 1080×960 (keeps more of a landscape photo).
 - Which two videos: the ones the user names (e.g. "1, 2번째 보낸 영상" = by the order they sent
   them). If unclear, ask that one question.
 

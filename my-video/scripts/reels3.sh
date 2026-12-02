@@ -6,6 +6,8 @@
 # Usage: scripts/reels3.sh [-o OUT.mp4] [-d 4] [-v 2.5] [-s 1] <top>[@Y] <bottom>[@Y] [item ...]
 #   <top>/<bottom>  videos (or photos) for the first scene. Optional @Y = crop offset in px
 #                   inside the 1080×1920 frame (0 = top, 960 = bottom; default 480 = centre).
+#                   Or @crop=W:H:X:Y = a zoom: cut that box from the ORIGINAL video's pixels and
+#                   fit it to the half (keep W ≥ 1080 so nothing is upscaled; W:H ≈ 9:8).
 #   -d  first scene length (default 4)   -v  seconds per video (2.5)   -s  seconds per photo (1)
 set -euo pipefail
 
@@ -50,7 +52,10 @@ photo_png() { # src w h
 panel() { # spec label secs
   local src="${1%@*}" y=480
   [[ "$1" == *@* ]] && y="${1##*@}"
-  if is_video "$src"; then
+  if is_video "$src" && [[ "$y" == crop=* ]]; then
+    IN+=(-t "$3" -i "$src")
+    F+="[$n:v]fps=$FPS,$y,scale=1080:960:force_original_aspect_ratio=increase:$SC,crop=1080:960,setsar=1,format=yuv420p[$2];"
+  elif is_video "$src"; then
     IN+=(-t "$3" -i "$src")
     F+="[$n:v]fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,crop=1080:960:0:$y,setsar=1,format=yuv420p[$2];"
   else
