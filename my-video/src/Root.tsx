@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { calculatePointRevealMetadata, PointReveal } from "./PointReveal";
 import { calculateReels2Metadata, Reels2 } from "./Reels2";
+import { CaptionPreview } from "./CaptionPreview";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -126,6 +127,16 @@ export const RemotionRoot: React.FC = () => {
           caption: "",
           durationSeconds: 7,
         }}
+      />
+      {/* Render with `npx remotion still CaptionPreview --frame=90` (caption fully faded in). */}
+      <Composition
+        id="CaptionPreview"
+        component={CaptionPreview}
+        durationInFrames={120}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ image: "preview/first.png", text: "Budapest", top: 960 }}
       />
     </>
   );

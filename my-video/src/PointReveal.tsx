@@ -255,7 +255,7 @@ export const PointReveal: React.FC<PointRevealProps> = ({
 };
 
 // Fades in softly (blur → sharp, letters drawing slightly together) and stays.
-export const Caption: React.FC<{ text: string }> = ({ text }) => {
+export const Caption: React.FC<{ text: string; top?: number }> = ({ text, top = 1920 / 3 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = [0.4 * fps, 2.4 * fps];
@@ -267,7 +267,7 @@ export const Caption: React.FC<{ text: string }> = ({ text }) => {
       style={{
         position: "absolute",
         left: 540,
-        top: 1920 / 3,
+        top,
         transform: "translate(-50%, -50%) skewX(-10deg)",
         whiteSpace: "nowrap",
       }}
