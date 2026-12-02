@@ -3,6 +3,7 @@ import { calculatePointRevealMetadata, PointReveal } from "./PointReveal";
 import { calculateReels2Metadata, Reels2 } from "./Reels2";
 import { CaptionPreview } from "./CaptionPreview";
 import { CaptionOverlay } from "./CaptionOverlay";
+import { calculateReels4Metadata, Reels4 } from "./Reels4";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -148,6 +149,17 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ text: "Budapest", top: 960, size: 93 }}
+      />
+      {/* 릴스4: viewfinder frame on the whole photo → push → framed part full screen. scripts/reels4.sh */}
+      <Composition
+        id="Reels4"
+        component={Reels4}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculateReels4Metadata}
+        defaultProps={{ items: [], holdSeconds: 1, pushSeconds: 0.3, background: "#ffffff" }}
       />
     </>
   );
