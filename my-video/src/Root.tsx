@@ -2,6 +2,7 @@ import { Composition } from "remotion";
 import { calculatePointRevealMetadata, PointReveal } from "./PointReveal";
 import { calculateReels2Metadata, Reels2 } from "./Reels2";
 import { CaptionPreview } from "./CaptionPreview";
+import { CaptionOverlay } from "./CaptionOverlay";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -137,6 +138,16 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ image: "preview/first.png", text: "Budapest", top: 960 }}
+      />
+      {/* Transparent caption layer used by scripts/reels3.sh -c */}
+      <Composition
+        id="CaptionOverlay"
+        component={CaptionOverlay}
+        durationInFrames={120}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ text: "Budapest", top: 960, size: 93 }}
       />
     </>
   );

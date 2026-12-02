@@ -25,6 +25,16 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
 - Which two videos: the ones the user names (e.g. "1, 2번째 보낸 영상" = by the order they sent
   them). If unclear, ask that one question.
 
+**Caption (only if the user gives one, e.g. a city name "Budapest")**
+- Same look as 릴스1 (Cormorant Garamond Italic 400, white, letters leaning an extra 10°, 75%
+  opacity, fades in 0.4–2.4 s), shown only during the first scene. Agreed for 릴스3: **93 px**
+  (70% of 릴스1's 133) and centred **between the two halves (y = 960)**.
+- Before putting text into the video, the user likes to see it on a still first: capture a first-scene
+  frame to `my-video/public/preview/first.png` and render
+  `npx remotion still CaptionPreview out/x.png --frame=90 --props='{"image":"preview/first.png","text":"…","top":960,"size":93}'`.
+- In the video: `-c "Budapest"` (with `-y` centre px and `-z` size px for one-off changes). The text
+  is rendered as a transparent layer and blended onto the footage inside the single final encode.
+
 **After that**
 - Every other video plays **2.5 s** (from its start), every photo shows **1 s**; hard cuts; each
   fills 1080×1920 (cover crop, edges cut — say so if a landscape clip loses a lot).
@@ -52,7 +62,7 @@ videos and photos and say "릴스3로 만들어줘". Make the video and send it 
    and grab a frame or two to see what is in it.
 2. Run from the repo:
    ```bash
-   my-video/scripts/reels3.sh "<top>[@Y]" "<bottom>[@Y]" <item> <item> ...
+   my-video/scripts/reels3.sh [-c "Budapest"] "<top>[@Y]" "<bottom>[@Y]" <item> <item> ...
    ```
    Items are videos or photos in the final order. Options for one-off changes:
    `-d` first-scene seconds (4), `-v` seconds per video (2.5), `-s` seconds per photo (1), `-o` output.

@@ -9,12 +9,15 @@
 #                   Or @crop=W:H:X:Y = a zoom: cut that box from the ORIGINAL video's pixels and
 #                   fit it to the half (keep W ≥ 1080 so nothing is upscaled; W:H ≈ 9:8).
 #   -d  first scene length (default 4)   -v  seconds per video (2.5)   -s  seconds per photo (1)
+#   -c  caption on the first scene (릴스1 style)   -y  caption centre in px (960 = between the
+#       halves)   -z  caption font size in px (93)
 set -euo pipefail
 
-OUT=""; DUR=4; VSEC=2.5; PSEC=1
-while getopts "o:d:v:s:" opt; do
+OUT=""; DUR=4; VSEC=2.5; PSEC=1; CAPTION=""; CAPY=960; CAPSIZE=93
+while getopts "o:d:v:s:c:y:z:" opt; do
   case "$opt" in
     o) OUT="$OPTARG" ;; d) DUR="$OPTARG" ;; v) VSEC="$OPTARG" ;; s) PSEC="$OPTARG" ;;
+    c) CAPTION="$OPTARG" ;; y) CAPY="$OPTARG" ;; z) CAPSIZE="$OPTARG" ;;
     *) echo "Usage: $0 [-o OUT.mp4] [-d 4] [-v 2.5] [-s 1] <top>[@Y] <bottom>[@Y] [item ...]" >&2; exit 1 ;;
   esac
 done
@@ -73,7 +76,22 @@ panel() { # spec label secs
   n=$((n + 1))
 }
 panel "$1" top "$DUR"; panel "$2" bot "$DUR"; shift 2
-F+="[top][bot]vstack,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
+if [ -n "$CAPTION" ]; then
+  # Transparent caption frames from Remotion, laid over the first scene before the one encode.
+  BROWSER=()
+  HS="$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1 || true)"
+  [ -n "$HS" ] && [ -x "$HS" ] && BROWSER=(--browser-executable="$HS")
+  node -e 'const [t,y,z,d]=process.argv.slice(1);process.stdout.write(JSON.stringify({text:t,top:+y,size:+z}))' \
+    "$CAPTION" "$CAPY" "$CAPSIZE" > "$WORK/caption.json"
+  (cd "$PROJECT" && npx remotion render CaptionOverlay "$WORK/caption" --sequence --image-format=png \
+    --frames=0-$(( $(frames "$DUR") - 1 )) --props="$WORK/caption.json" "${BROWSER[@]}" >/dev/null)
+  IN+=(-framerate $FPS -pattern_type glob -i "$WORK/caption/*.png"); cap=$n; n=$((n + 1))
+  # Blend straight onto the 4:2:0 footage (no extra chroma resampling of the video).
+  F+="[top][bot]vstack,format=yuv420p[stk];[$cap:v]format=rgba[cap];"
+  F+="[stk][cap]overlay=format=yuv420:eof_action=pass,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
+else
+  F+="[top][bot]vstack,format=yuv420p,trim=end_frame=$(frames "$DUR"),setpts=PTS-STARTPTS[s0];"
+fi
 L="[s0]"; seg=1; nv=0; np=0
 
 # --- the rest, in the given order ---
