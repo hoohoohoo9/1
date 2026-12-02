@@ -255,7 +255,11 @@ export const PointReveal: React.FC<PointRevealProps> = ({
 };
 
 // Fades in softly (blur → sharp, letters drawing slightly together) and stays.
-export const Caption: React.FC<{ text: string; top?: number }> = ({ text, top = 1920 / 3 }) => {
+export const Caption: React.FC<{ text: string; top?: number; size?: number }> = ({
+  text,
+  top = 1920 / 3,
+  size = 133,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = [0.4 * fps, 2.4 * fps];
@@ -277,7 +281,7 @@ export const Caption: React.FC<{ text: string; top?: number }> = ({ text, top = 
           fontFamily: `"${CAPTION_FONT}", serif`,
           fontStyle: "italic",
           fontWeight: 400, // ~30% heavier than the earlier 300
-          fontSize: 133, // 70% of the original 190
+          fontSize: size, // default 133 = 70% of the original 190
           color: "#ffffff",
           textShadow: "0 2px 30px rgba(0,0,0,0.35), 0 1px 4px rgba(0,0,0,0.25)",
           letterSpacing: `${interpolate(frame, t, [0.16, 0.04], { ...clamp, easing: ease })}em`,
