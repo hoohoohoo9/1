@@ -13,11 +13,13 @@
 #       halves)   -z  caption font size in px (93)
 set -euo pipefail
 
-OUT=""; DUR=4; VSEC=2.5; PSEC=1; CAPTION=""; CAPY=960; CAPSIZE=93
-while getopts "o:d:v:s:c:y:z:" opt; do
+OUT=""; DUR=4; VSEC=2.5; PSEC=1; CAPTION=""; CAPY=960; CAPSIZE=93; FIT=0; CRF=10; PRESET=slow
+while getopts "o:d:v:s:c:y:z:fq:" opt; do
   case "$opt" in
     o) OUT="$OPTARG" ;; d) DUR="$OPTARG" ;; v) VSEC="$OPTARG" ;; s) PSEC="$OPTARG" ;;
     c) CAPTION="$OPTARG" ;; y) CAPY="$OPTARG" ;; z) CAPSIZE="$OPTARG" ;;
+    f) FIT=1 ;;  # speed each later video up/down so the WHOLE clip fits into -v seconds
+    q) CRF="$OPTARG"; PRESET=veryslow ;;  # lower = higher quality (default 10)
     *) echo "Usage: $0 [-o OUT.mp4] [-d 4] [-v 2.5] [-s 1] <top>[@Y] <bottom>[@Y] [item ...]" >&2; exit 1 ;;
   esac
 done
@@ -97,8 +99,15 @@ L="[s0]"; seg=1; nv=0; np=0
 # --- the rest, in the given order ---
 for item in "$@"; do
   if is_video "$item"; then
-    IN+=(-t "$VSEC" -i "$item")
-    F+="[$n:v]fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,setsar=1,format=yuv420p,trim=end_frame=$(frames "$VSEC"),setpts=PTS-STARTPTS[s$seg];"
+    if [ "$FIT" = 1 ]; then
+      LEN="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$item")"
+      IN+=(-i "$item")
+      # Retime the whole clip to VSEC (setpts), then sample at the output rate (frames dropped, never blended).
+      SPEED="setpts=PTS*$VSEC/$LEN,tpad=stop_mode=clone:stop_duration=0.2,"
+    else
+      IN+=(-t "$VSEC" -i "$item"); SPEED=""
+    fi
+    F+="[$n:v]${SPEED}fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,setsar=1,format=yuv420p,trim=end_frame=$(frames "$VSEC"),setpts=PTS-STARTPTS[s$seg];"
     nv=$((nv + 1))
   else
     photo_png "$item" 1080 1920
@@ -111,7 +120,7 @@ done
 F+="${L}concat=n=$seg:v=1:a=0[v]"
 
 ffmpeg -loglevel error -y "${IN[@]}" -filter_complex "$F" -map "[v]" -an -r $FPS \
-  -c:v libx264 -profile:v high -crf 10 -preset slow -tune film -x264-params keyint=60 -pix_fmt yuv420p \
+  -c:v libx264 -profile:v high -crf $CRF -preset $PRESET -tune film -x264-params keyint=60 -pix_fmt yuv420p \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart "$OUT"
 
 echo "Done: $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s, $nv videos, $np photos after the first scene)"
