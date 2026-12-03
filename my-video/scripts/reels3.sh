@@ -19,7 +19,9 @@ while getopts "o:d:v:s:c:y:z:fq:e" opt; do
   case "$opt" in
     o) OUT="$OPTARG" ;; d) DUR="$OPTARG" ;; v) VSEC="$OPTARG" ;; s) PSEC="$OPTARG" ;;
     c) CAPTION="$OPTARG" ;; y) CAPY="$OPTARG" ;; z) CAPSIZE="$OPTARG" ;;
-    e) ENH=",hqdn3d=1.5:1.5:3:3,unsharp=5:5:0.6:5:5:0" ;;  # videos: light denoise + light sharpen
+    # videos: clean up night footage — denoise, smooth blocky gradients, deepen near-black so
+    # compression blotches in shadows disappear. No sharpening (it amplifies shadow blocks).
+    e) ENH=",hqdn3d=3:2:6:4,deband=1thr=0.03:2thr=0.03:3thr=0.03:range=20:blur=1,curves=all='0/0 0.045/0.01 0.11/0.085 1/1'" ;;
     f) FIT=1 ;;  # speed each later video up/down so the WHOLE clip fits into -v seconds
     q) CRF="$OPTARG"; PRESET=veryslow ;;  # lower = higher quality (default 10)
     *) echo "Usage: $0 [-o OUT.mp4] [-d 4] [-v 2.5] [-s 1] <top>[@Y] <bottom>[@Y] [item ...]" >&2; exit 1 ;;
@@ -128,7 +130,7 @@ done
 F+="${L}concat=n=$seg:v=1:a=0[v]"
 
 ffmpeg -loglevel error -y "${IN[@]}" -filter_complex "$F" -map "[v]" -an -r $FPS \
-  -c:v libx264 -profile:v high -crf $CRF -preset $PRESET -tune film -x264-params keyint=60 -pix_fmt yuv420p \
+  -c:v libx264 -profile:v high -crf $CRF -preset $PRESET -tune film -x264-params keyint=60:aq-mode=3:deblock=-1,-1 -pix_fmt yuv420p \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart "$OUT"
 
 echo "Done: $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s, $nv videos, $np photos after the first scene)"
