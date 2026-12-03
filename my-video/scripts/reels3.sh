@@ -13,11 +13,12 @@
 #       halves)   -z  caption font size in px (93)
 set -euo pipefail
 
-OUT=""; DUR=4; VSEC=2.5; PSEC=1; CAPTION=""; CAPY=960; CAPSIZE=93; FIT=0; CRF=10; PRESET=slow
-while getopts "o:d:v:s:c:y:z:fq:" opt; do
+OUT=""; DUR=4; VSEC=2.5; PSEC=1; CAPTION=""; CAPY=960; CAPSIZE=93; FIT=0; CRF=10; PRESET=slow; ENH=""
+while getopts "o:d:v:s:c:y:z:fq:e" opt; do
   case "$opt" in
     o) OUT="$OPTARG" ;; d) DUR="$OPTARG" ;; v) VSEC="$OPTARG" ;; s) PSEC="$OPTARG" ;;
     c) CAPTION="$OPTARG" ;; y) CAPY="$OPTARG" ;; z) CAPSIZE="$OPTARG" ;;
+    e) ENH=",hqdn3d=1.5:1.5:3:3,unsharp=5:5:0.6:5:5:0" ;;  # videos: light denoise + light sharpen
     f) FIT=1 ;;  # speed each later video up/down so the WHOLE clip fits into -v seconds
     q) CRF="$OPTARG"; PRESET=veryslow ;;  # lower = higher quality (default 10)
     *) echo "Usage: $0 [-o OUT.mp4] [-d 4] [-v 2.5] [-s 1] <top>[@Y] <bottom>[@Y] [item ...]" >&2; exit 1 ;;
@@ -59,10 +60,10 @@ panel() { # spec label secs
   [[ "$1" == *@* ]] && y="${1##*@}"
   if is_video "$src" && [[ "$y" == crop=* ]]; then
     IN+=(-t "$3" -i "$src")
-    F+="[$n:v]fps=$FPS,$y,scale=1080:960:force_original_aspect_ratio=increase:$SC,crop=1080:960,setsar=1,format=yuv420p[$2];"
+    F+="[$n:v]fps=$FPS,$y,scale=1080:960:force_original_aspect_ratio=increase:$SC,crop=1080:960${ENH},setsar=1,format=yuv420p[$2];"
   elif is_video "$src"; then
     IN+=(-t "$3" -i "$src")
-    F+="[$n:v]fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,crop=1080:960:0:$y,setsar=1,format=yuv420p[$2];"
+    F+="[$n:v]fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,crop=1080:960:0:$y${ENH},setsar=1,format=yuv420p[$2];"
   else
     # Photos fill the half directly (keeps far more of a landscape shot than cutting a band
     # out of a full-screen crop). @Y, if given, shifts the band like for videos.
@@ -107,7 +108,7 @@ for item in "$@"; do
     else
       IN+=(-t "$VSEC" -i "$item"); SPEED=""
     fi
-    F+="[$n:v]${SPEED}fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920,setsar=1,format=yuv420p,trim=end_frame=$(frames "$VSEC"),setpts=PTS-STARTPTS[s$seg];"
+    F+="[$n:v]${SPEED}fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920${ENH},setsar=1,format=yuv420p,trim=end_frame=$(frames "$VSEC"),setpts=PTS-STARTPTS[s$seg];"
     nv=$((nv + 1))
   else
     photo_png "$item" 1080 1920
