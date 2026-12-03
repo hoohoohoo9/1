@@ -8,6 +8,7 @@
 #                   inside the 1080×1920 frame (0 = top, 960 = bottom; default 480 = centre).
 #                   Or @crop=W:H:X:Y = a zoom: cut that box from the ORIGINAL video's pixels and
 #                   fit it to the half (keep W ≥ 1080 so nothing is upscaled; W:H ≈ 9:8).
+#   Later items may end in @full (video only): played whole at normal speed.
 #   -d  first scene length (default 4)   -v  seconds per video (2.5)   -s  seconds per photo (1)
 #   -c  caption on the first scene (릴스1 style)   -y  caption centre in px (960 = between the
 #       halves)   -z  caption font size in px (93)
@@ -99,8 +100,14 @@ L="[s0]"; seg=1; nv=0; np=0
 
 # --- the rest, in the given order ---
 for item in "$@"; do
+  FULL=0; [[ "$item" == *@full ]] && { FULL=1; item="${item%@full}"; }
   if is_video "$item"; then
-    if [ "$FIT" = 1 ]; then
+    SEGSEC="$VSEC"
+    if [ "$FULL" = 1 ]; then
+      # "<video>@full": the whole clip at normal speed, its own length.
+      SEGSEC="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$item")"
+      IN+=(-i "$item"); SPEED="tpad=stop_mode=clone:stop_duration=0.2,"
+    elif [ "$FIT" = 1 ]; then
       LEN="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$item")"
       IN+=(-i "$item")
       # Retime the whole clip to VSEC (setpts), then sample at the output rate (frames dropped, never blended).
@@ -108,7 +115,7 @@ for item in "$@"; do
     else
       IN+=(-t "$VSEC" -i "$item"); SPEED=""
     fi
-    F+="[$n:v]${SPEED}fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920${ENH},setsar=1,format=yuv420p,trim=end_frame=$(frames "$VSEC"),setpts=PTS-STARTPTS[s$seg];"
+    F+="[$n:v]${SPEED}fps=$FPS,scale=1080:1920:force_original_aspect_ratio=increase:$SC,crop=1080:1920${ENH},setsar=1,format=yuv420p,trim=end_frame=$(frames "$SEGSEC"),setpts=PTS-STARTPTS[s$seg];"
     nv=$((nv + 1))
   else
     photo_png "$item" 1080 1920
