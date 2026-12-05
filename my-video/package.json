@@ -16,6 +16,7 @@
     "remotion": "4.0.547"
   },
   "devDependencies": {
+    "@fontsource/anton": "^5.3.0",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@remotion/eslint-config-flat": "4.0.547",
     "@types/react": "19.3.0",

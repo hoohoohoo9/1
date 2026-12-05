@@ -5,7 +5,9 @@ Each photo holds the previous one inside a 9:16 box; the camera zooms out contin
 so you keep leaving one photo and finding yourself inside the next. The chain is a cycle,
 so the end flows back into the start (seamless loop).
 
-Usage: reels6_zoom.py OUT.mp4 SECONDS_PER_STEP photo@X,Y,W [photo@X,Y,W ...]
+Usage: reels6_zoom.py OUT.mp4 SECONDS_PER_STEP [--hold SECONDS] photo@X,Y,W [photo@X,Y,W ...]
+  SECONDS_PER_STEP = zoom time between photos; --hold = pause on each photo while it fills the
+  screen (default 0). The zoom eases in and out so it starts and stops gently.
   X,Y,W = box (in 1080x1920 screen coords of that photo, after a 9:16 cover crop) where the
   PREVIOUS photo in the list sits (the first photo's box holds the last one).
 Every layer is resampled once per frame straight from the full-resolution photo (Lanczos).
@@ -30,13 +32,18 @@ def load(path):
 
 def main():
     out, step = sys.argv[1], float(sys.argv[2])
+    args = sys.argv[3:]
+    hold = 0.0
+    if args and args[0] == "--hold":
+        hold = float(args[1]); args = args[2:]
     items = []
-    for a in sys.argv[3:]:
+    for a in args:
         p, g = a.rsplit("@", 1)
         x, y, w = map(float, g.split(","))
         items.append((load(p), (x, y, w, w * 16 / 9)))
     n = len(items)
     per = round(step * FPS)
+    held = round(hold * FPS)
     tmp = tempfile.mkdtemp(dir=os.path.dirname(os.path.abspath(out)))
     f = 0
     for k in range(n):
@@ -44,8 +51,9 @@ def main():
         rx, ry, rw, _ = items[outer][1]
         Z = W / rw
         Fx, Fy = Z * rx / (Z - 1), Z * ry / (Z - 1)   # fixed point of the zoom
-        for i in range(per):
-            t = i / per
+        for i in range(held + per):
+            u = max(0, i - held) / per
+            t = u * u * (3 - 2 * u)          # smoothstep: gentle start and stop
             s = Z ** (1 - t)
             o = (Fx * (1 - s), Fy * (1 - s))
             frame = Image.new("RGB", (W, H))

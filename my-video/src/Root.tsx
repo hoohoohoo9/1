@@ -4,6 +4,7 @@ import { calculateReels2Metadata, Reels2 } from "./Reels2";
 import { CaptionPreview } from "./CaptionPreview";
 import { CaptionOverlay } from "./CaptionOverlay";
 import { calculateReels4Metadata, Reels4 } from "./Reels4";
+import { calculateReels7Metadata, Reels7 } from "./Reels7";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -160,6 +161,17 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         calculateMetadata={calculateReels4Metadata}
         defaultProps={{ items: [], holdSeconds: 1, pushSeconds: 0.3, background: "#ffffff" }}
+      />
+      {/* 릴스7: photos pile up behind a big word, then come off. scripts/reels7.sh */}
+      <Composition
+        id="Reels7"
+        component={Reels7}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+        calculateMetadata={calculateReels7Metadata}
+        defaultProps={{ photos: [], text: "PORTO" }}
       />
     </>
   );
