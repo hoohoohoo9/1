@@ -4,7 +4,8 @@
 # Usage: scripts/reels7.sh [-o OUT.mp4] [-c WORD] [-k COLOR] [-v SPEED] [-g GAP] [-s SECS] photo ... [-- after ...]
 #   -k word colour   -v speed (0.9 = 10% slower)   -g vertical spread margin px (smaller = more spread)
 #   -r speed of photos coming off (1.2 = 20% faster)
-#   photos after a lone "--" are shown whole (no crop, original aspect) on white, -s seconds each.
+#   photos after a lone "--" are shown whole (no crop, original aspect) over a blurred copy of
+#   themselves, -s seconds each. They can be more/different photos than the pile.
 set -euo pipefail
 # Defaults = the agreed 릴스7 (Porto, 2026-12-05).
 OUT=""; WORD="PORTO"; COLOR="#D93A2B"; SPEED=0.9; RSPEED=1.2; MARGIN=150; PSEC=1
@@ -40,7 +41,10 @@ CONV="scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_i
 IN=(-framerate 30 -pattern_type glob -i "$WORK/frames/*.png"); F="[0:v]setsar=1[s0];"; L="[s0]"; k=0
 for f in "${AFTER[@]}"; do
   k=$((k + 1))
-  convert "$f" -auto-orient -colorspace sRGB -filter Lanczos -resize '1080x1920' -background white -gravity center -extent 1080x1920 "$WORK/a$k.png"
+  # Whole photo (no crop) centred over a blurred, zoomed copy of itself that fills the frame.
+  convert "$f" -auto-orient -colorspace sRGB \
+    \( -clone 0 -filter Lanczos -resize '1080x1920^' -gravity center -extent 1080x1920 -blur 0x40 -modulate 90 \) \
+    \( -clone 0 -filter Lanczos -resize '1080x1920' \) -delete 0 -gravity center -composite "$WORK/a$k.png"
   IN+=(-loop 1 -framerate 30 -t "$PSEC" -i "$WORK/a$k.png")
   F+="[$k:v]setsar=1,trim=end_frame=$(awk -v s="$PSEC" 'BEGIN{printf "%d", s*30+0.5}'),setpts=PTS-STARTPTS[s$k];"; L+="[s$k]"
 done

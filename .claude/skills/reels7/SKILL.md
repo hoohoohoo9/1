@@ -24,8 +24,12 @@ the user screen-recorded). They attach photos, give a word (usually the city), a
   river lights, people, bridges, close-ups). Spread the colours: alternate bright day / dark night.
 
 **Part 2: each photo whole, 1 s each**
-- After the pile, every photo again in the same mixed order, shown **whole: no cropping, original
-  aspect ratio**, fitted to 1080 wide (landscape ones fit the width too), on **white**.
+- After the pile, every photo in the mixed order, shown **whole: no cropping, original
+  aspect ratio**, fitted to 1080 wide, over a **blurred, zoomed copy of the same photo** that fills
+  the rest of the frame (no white bands).
+- **Pile size: 20 photos** (the user wants the first scene to keep the original count). If more
+  photos are sent, the pile uses the first 20 of the mixed order and part 2 shows all of them.
+- The user prefers **portrait photos only**; leave out landscape ones unless asked.
 - The user explicitly asked for "original size" here; don't crop to fill the screen.
 
 **Quality (the user insists: no quality loss)**
