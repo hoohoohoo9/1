@@ -4,13 +4,15 @@
 # Usage: scripts/reels7.sh [-o OUT.mp4] [-c WORD] [-k COLOR] [-v SPEED] [-g GAP] [-s SECS] photo ... [-- after ...]
 #   -k word colour   -v speed (0.9 = 10% slower)   -g vertical spread margin px (smaller = more spread)
 #   -r speed of photos coming off (1.2 = 20% faster)
+#   -x extra Reels7 props as JSON, e.g. '{"stepFrames":3,"outroFrames":60}' 
 #   photos after a lone "--" are shown whole (no crop, original aspect) over a blurred copy of
 #   themselves, -s seconds each. They can be more/different photos than the pile.
 set -euo pipefail
 # Defaults = the agreed 릴스7 (Porto, 2026-12-05).
 OUT=""; WORD="PORTO"; COLOR="#D93A2B"; SPEED=0.9; RSPEED=1.2; MARGIN=150; PSEC=1
-while getopts "o:c:k:v:r:g:s:" opt; do case "$opt" in o) OUT="$OPTARG" ;; c) WORD="$OPTARG" ;; k) COLOR="$OPTARG" ;;
-  v) SPEED="$OPTARG" ;; r) RSPEED="$OPTARG" ;; g) MARGIN="$OPTARG" ;; s) PSEC="$OPTARG" ;; *) exit 1 ;; esac; done
+EXTRA="{}"
+while getopts "o:c:k:v:r:g:s:x:" opt; do case "$opt" in o) OUT="$OPTARG" ;; c) WORD="$OPTARG" ;; k) COLOR="$OPTARG" ;;
+  v) SPEED="$OPTARG" ;; r) RSPEED="$OPTARG" ;; x) EXTRA="$OPTARG" ;; g) MARGIN="$OPTARG" ;; s) PSEC="$OPTARG" ;; *) exit 1 ;; esac; done
 shift $((OPTIND - 1))
 PILE=(); AFTER=(); seen=0
 for a in "$@"; do if [ "$a" = "--" ]; then seen=1; elif [ $seen = 0 ]; then PILE+=("$a"); else AFTER+=("$a"); fi; done
@@ -33,7 +35,7 @@ for f in "$@"; do
   i=$((i + 1))
 done
 ITEMS+="]"
-node -e 'const [p,w,c,v,r]=process.argv.slice(1);process.stdout.write(JSON.stringify({photos:JSON.parse(p),text:w,color:c,speed:+v,removeSpeed:+r}))' "$ITEMS" "$WORD" "$COLOR" "$SPEED" "$RSPEED" > "$WORK/props.json"
+node -e 'const [p,w,c,v,r,x]=process.argv.slice(1);process.stdout.write(JSON.stringify({photos:JSON.parse(p),text:w,color:c,speed:+v,removeSpeed:+r,...JSON.parse(x)}))' "$ITEMS" "$WORD" "$COLOR" "$SPEED" "$RSPEED" "$EXTRA" > "$WORK/props.json"
 BROWSER=(); HS="$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1 || true)"
 [ -n "$HS" ] && [ -x "$HS" ] && BROWSER=(--browser-executable="$HS")
 npx remotion render Reels7 "$WORK/frames" --sequence --image-format=png --props="$WORK/props.json" "${BROWSER[@]}" >/dev/null
