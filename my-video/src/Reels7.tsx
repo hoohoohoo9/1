@@ -22,22 +22,27 @@ export type Reels7Props = {
   readonly introFrames?: number; // word alone at the start (default 9)
   readonly holdFrames?: number; // full pile (default 18)
   readonly outroFrames?: number; // word alone at the end (default 24)
+  readonly speed?: number; // 1 = default pace; 0.9 = 10% slower (all timings × 1/0.9)
+  readonly color?: string; // word colour (default yellow #FFE500)
 };
 
 const FONT = "Anton";
 loadFont({ family: FONT, url: staticFile("fonts/anton-latin-400-normal.woff2"), weight: "400" });
 
-const t = (p: Reels7Props) => ({
-  step: p.stepFrames ?? 5,
-  intro: p.introFrames ?? 9,
-  hold: p.holdFrames ?? 18,
-  outro: p.outroFrames ?? 24,
-});
+const t = (p: Reels7Props) => {
+  const k = 1 / (p.speed ?? 1);
+  return {
+    step: (p.stepFrames ?? 5) * k,
+    intro: Math.round((p.introFrames ?? 9) * k),
+    hold: Math.round((p.holdFrames ?? 18) * k),
+    outro: Math.round((p.outroFrames ?? 24) * k),
+  };
+};
 
 export const calculateReels7Metadata: CalculateMetadataFunction<Reels7Props> = ({ props }) => {
   const { step, intro, hold, outro } = t(props);
   const n = props.photos.length;
-  return { durationInFrames: intro + n * step + hold + n * step + outro, fps: 30 };
+  return { durationInFrames: Math.round(intro + 2 * n * step + hold + outro), fps: 30 };
 };
 
 export const Reels7: React.FC<Reels7Props> = (props) => {
@@ -63,7 +68,7 @@ export const Reels7: React.FC<Reels7Props> = (props) => {
         <div
           style={{
             fontFamily: `"${FONT}", sans-serif`,
-            color: "#FFE500",
+            color: props.color ?? "#FFE500",
             fontSize: 330,
             lineHeight: 0.86,
             textAlign: "center",
