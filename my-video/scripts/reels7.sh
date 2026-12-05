@@ -6,7 +6,8 @@
 #   -r speed of photos coming off (1.2 = 20% faster)
 #   photos after a lone "--" are shown whole (no crop, original aspect) on white, -s seconds each.
 set -euo pipefail
-OUT=""; WORD="PORTO"; COLOR="#FFE500"; SPEED=1; RSPEED=1; MARGIN=250; PSEC=1
+# Defaults = the agreed 릴스7 (Porto, 2026-12-05).
+OUT=""; WORD="PORTO"; COLOR="#D93A2B"; SPEED=0.9; RSPEED=1.2; MARGIN=150; PSEC=1
 while getopts "o:c:k:v:r:g:s:" opt; do case "$opt" in o) OUT="$OPTARG" ;; c) WORD="$OPTARG" ;; k) COLOR="$OPTARG" ;;
   v) SPEED="$OPTARG" ;; r) RSPEED="$OPTARG" ;; g) MARGIN="$OPTARG" ;; s) PSEC="$OPTARG" ;; *) exit 1 ;; esac; done
 shift $((OPTIND - 1))
