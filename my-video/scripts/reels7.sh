@@ -3,11 +3,12 @@
 # word on white, then come off in the same order. 1080×1920, single HQ encode.
 # Usage: scripts/reels7.sh [-o OUT.mp4] [-c WORD] [-k COLOR] [-v SPEED] [-g GAP] [-s SECS] photo ... [-- after ...]
 #   -k word colour   -v speed (0.9 = 10% slower)   -g vertical spread margin px (smaller = more spread)
-#   photos after a lone "--" are shown full screen, -s seconds each (default 1), after the pile.
+#   -r speed of photos coming off (1.2 = 20% faster)
+#   photos after a lone "--" are shown whole (no crop, original aspect) on white, -s seconds each.
 set -euo pipefail
-OUT=""; WORD="PORTO"; COLOR="#FFE500"; SPEED=1; MARGIN=250; PSEC=1
-while getopts "o:c:k:v:g:s:" opt; do case "$opt" in o) OUT="$OPTARG" ;; c) WORD="$OPTARG" ;; k) COLOR="$OPTARG" ;;
-  v) SPEED="$OPTARG" ;; g) MARGIN="$OPTARG" ;; s) PSEC="$OPTARG" ;; *) exit 1 ;; esac; done
+OUT=""; WORD="PORTO"; COLOR="#FFE500"; SPEED=1; RSPEED=1; MARGIN=250; PSEC=1
+while getopts "o:c:k:v:r:g:s:" opt; do case "$opt" in o) OUT="$OPTARG" ;; c) WORD="$OPTARG" ;; k) COLOR="$OPTARG" ;;
+  v) SPEED="$OPTARG" ;; r) RSPEED="$OPTARG" ;; g) MARGIN="$OPTARG" ;; s) PSEC="$OPTARG" ;; *) exit 1 ;; esac; done
 shift $((OPTIND - 1))
 PILE=(); AFTER=(); seen=0
 for a in "$@"; do if [ "$a" = "--" ]; then seen=1; elif [ $seen = 0 ]; then PILE+=("$a"); else AFTER+=("$a"); fi; done
@@ -30,7 +31,7 @@ for f in "$@"; do
   i=$((i + 1))
 done
 ITEMS+="]"
-node -e 'const [p,w,c,v]=process.argv.slice(1);process.stdout.write(JSON.stringify({photos:JSON.parse(p),text:w,color:c,speed:+v}))' "$ITEMS" "$WORD" "$COLOR" "$SPEED" > "$WORK/props.json"
+node -e 'const [p,w,c,v,r]=process.argv.slice(1);process.stdout.write(JSON.stringify({photos:JSON.parse(p),text:w,color:c,speed:+v,removeSpeed:+r}))' "$ITEMS" "$WORD" "$COLOR" "$SPEED" "$RSPEED" > "$WORK/props.json"
 BROWSER=(); HS="$(ls -d /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1 || true)"
 [ -n "$HS" ] && [ -x "$HS" ] && BROWSER=(--browser-executable="$HS")
 npx remotion render Reels7 "$WORK/frames" --sequence --image-format=png --props="$WORK/props.json" "${BROWSER[@]}" >/dev/null
@@ -38,7 +39,7 @@ CONV="scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_i
 IN=(-framerate 30 -pattern_type glob -i "$WORK/frames/*.png"); F="[0:v]setsar=1[s0];"; L="[s0]"; k=0
 for f in "${AFTER[@]}"; do
   k=$((k + 1))
-  convert "$f" -auto-orient -colorspace sRGB -filter Lanczos -resize '1080x1920^' -gravity center -extent 1080x1920 "$WORK/a$k.png"
+  convert "$f" -auto-orient -colorspace sRGB -filter Lanczos -resize '1080x1920' -background white -gravity center -extent 1080x1920 "$WORK/a$k.png"
   IN+=(-loop 1 -framerate 30 -t "$PSEC" -i "$WORK/a$k.png")
   F+="[$k:v]setsar=1,trim=end_frame=$(awk -v s="$PSEC" 'BEGIN{printf "%d", s*30+0.5}'),setpts=PTS-STARTPTS[s$k];"; L+="[s$k]"
 done
