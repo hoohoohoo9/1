@@ -23,6 +23,7 @@ export type Reels7Props = {
   readonly holdFrames?: number; // full pile (default 18)
   readonly outroFrames?: number; // word alone at the end (default 24)
   readonly speed?: number; // 1 = default pace; 0.9 = 10% slower (all timings × 1/0.9)
+  readonly removeSpeed?: number; // pace of photos coming off (default 1 = original speed)
   readonly color?: string; // word colour (default yellow #FFE500)
 };
 
@@ -33,6 +34,7 @@ const t = (p: Reels7Props) => {
   const k = 1 / (p.speed ?? 1);
   return {
     step: (p.stepFrames ?? 5) * k,
+    out: (p.stepFrames ?? 5) / (p.removeSpeed ?? 1),
     intro: Math.round((p.introFrames ?? 9) * k),
     hold: Math.round((p.holdFrames ?? 18) * k),
     outro: Math.round((p.outroFrames ?? 24) * k),
@@ -40,18 +42,18 @@ const t = (p: Reels7Props) => {
 };
 
 export const calculateReels7Metadata: CalculateMetadataFunction<Reels7Props> = ({ props }) => {
-  const { step, intro, hold, outro } = t(props);
+  const { step, out, intro, hold, outro } = t(props);
   const n = props.photos.length;
-  return { durationInFrames: Math.round(intro + 2 * n * step + hold + outro), fps: 30 };
+  return { durationInFrames: Math.round(intro + n * step + hold + n * out + outro), fps: 30 };
 };
 
 export const Reels7: React.FC<Reels7Props> = (props) => {
   const frame = useCurrentFrame();
-  const { step, intro, hold } = t(props);
+  const { step, out, intro, hold } = t(props);
   const n = props.photos.length;
   const shown = Math.min(n, Math.max(0, Math.floor((frame - intro) / step) + 1));
   const removeStart = intro + n * step + hold;
-  const removed = frame < removeStart ? 0 : Math.min(n, Math.floor((frame - removeStart) / step) + 1);
+  const removed = frame < removeStart ? 0 : Math.min(n, Math.floor((frame - removeStart) / out) + 1);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#ffffff" }}>
