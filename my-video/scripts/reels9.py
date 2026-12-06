@@ -27,6 +27,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 W, H, FPS = 1080, 1920, 30
 M, G, R = 24, 16, 40
+if "--tight" in sys.argv:  # panels edge to edge, no margins or gaps (corners stay rounded)
+    sys.argv.remove("--tight"); M, G = 0, 0
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
 
 
