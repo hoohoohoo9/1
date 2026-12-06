@@ -15,11 +15,15 @@ Panels: margin 26, gap 18, corner radius 40 (anti-aliased), background --bg.
 Pixels are cropped from the originals and resized once with Lanczos; one final H.264 encode
 (CRF 8, BT.709). Items smaller than a panel have to be enlarged; the script reports it.
 
-Usage: reels9.py OUT.mp4 [--bg black] [--each 1.75] [--group 2] item@cy[,cx] x5
+Usage: reels9.py OUT.mp4 [--bg black|blur] [--each 1.75] [--group 2] [--singles 1,2,3,4,5]
+                 item@cy[,cx][;cy5] x5
+  ;cy5 = a different focus for the 5-row first scene only.
+  --bg blur: the background is the same layout without gaps, blurred and slightly dimmed, so each
+  panel sits on a soft continuation of its own picture.
 """
 import os, subprocess, sys, tempfile
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 W, H, FPS = 1080, 1920, 30
 M, G, R = 24, 16, 40
@@ -51,8 +55,10 @@ def cover_box(iw, ih, pw, ph, cx, cy):
 class Item:
     def __init__(self, spec):
         path, f = spec.rsplit("@", 1)
+        f, _, f5 = f.partition(";")
         p = [float(v) for v in f.split(",")]
         self.cy = p[0]; self.cx = p[1] if len(p) > 1 else 0.5
+        self.cy5 = float(f5) if f5 else None
         self.video = path.lower().endswith(VIDEO_EXT)
         self.shown = 0  # frames already shown (video clock)
         if self.video:
@@ -79,8 +85,9 @@ class Item:
         i = min(int(self.shown / FPS * self.fps), len(self.frames) - 1)
         return Image.fromarray(self.frames[i])
 
-    def render(self, pw, ph):
-        box = cover_box(self.w, self.h, pw, ph, self.cx, self.cy)
+    def render(self, pw, ph, five=False):
+        cy = self.cy5 if (five and self.cy5 is not None) else self.cy
+        box = cover_box(self.w, self.h, pw, ph, self.cx, cy)
         scale = pw / (box[2] - box[0])
         if scale > 1.001 and (pw, ph) not in self.warned:
             self.warned.add((pw, ph))
@@ -91,13 +98,14 @@ class Item:
 def main():
     a = sys.argv[1:]
     out = a.pop(0)
-    opt = {"--bg": "black", "--each": 1.75, "--group": 2.0}
+    opt = {"--bg": "black", "--each": 1.75, "--group": 2.0, "--singles": "1,2,3,4,5"}
     while a and a[0] in opt:
-        opt[a[0]] = a[1] if a[0] == "--bg" else float(a[1]); a = a[2:]
+        opt[a[0]] = a[1] if a[0] in ("--bg", "--singles") else float(a[1]); a = a[2:]
     items = [Item(s) for s in a]
     assert len(items) == 5, "need 5 items"
     g, e = opt["--group"], opt["--each"]
-    plan = [(g, [0, 1, 2, 3, 4]), (g, [0, 1]), (g, [2]), (g, [3, 4])] + [(e, [i]) for i in range(5)]
+    singles = [int(v) - 1 for v in opt["--singles"].split(",")]
+    plan = [(g, [0, 1, 2, 3, 4]), (g, [0, 1]), (g, [2]), (g, [3, 4])] + [(e, [i]) for i in singles]
     masks = {}
     tmp = tempfile.mkdtemp(dir=os.path.dirname(os.path.abspath(out)))
     k, t0 = 0, 0.0
@@ -105,11 +113,23 @@ def main():
         end = round((t0 + dur) * FPS)
         boxes = panels(len(idx))
         while k < end:
-            canvas = Image.new("RGB", (W, H), opt["--bg"])
-            for (x, y, pw, ph), i in zip(boxes, idx):
+            five = len(idx) == 5
+            tiles = [items[i].render(pw, ph, five) for (x, y, pw, ph), i in zip(boxes, idx)]
+            if opt["--bg"] == "blur":
+                # same pictures stretched over the whole screen (no gaps), blurred and dimmed
+                bg = Image.new("RGB", (W, H))
+                n = len(idx); hh = H / n
+                for r, i in enumerate(idx):
+                    y0, y1 = round(r * hh), round((r + 1) * hh)
+                    bg.paste(items[i].render(W, y1 - y0, five), (0, y0))
+                small = bg.resize((W // 8, H // 8), Image.BILINEAR).filter(ImageFilter.GaussianBlur(6))
+                canvas = small.resize((W, H), Image.BICUBIC).point(lambda v: int(v * 0.85))
+            else:
+                canvas = Image.new("RGB", (W, H), opt["--bg"])
+            for (x, y, pw, ph), tile in zip(boxes, tiles):
                 if (pw, ph) not in masks:
                     masks[(pw, ph)] = rounded_mask(pw, ph)
-                canvas.paste(items[i].render(pw, ph), (x, y), masks[(pw, ph)])
+                canvas.paste(tile, (x, y), masks[(pw, ph)])
             for i in idx:
                 items[i].shown += 1
             canvas.save(f"{tmp}/{k:05d}.png", compress_level=1)
