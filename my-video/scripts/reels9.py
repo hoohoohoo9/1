@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 W, H, FPS = 1080, 1920, 30
-M, G, R = 26, 18, 40
+M, G, R = 24, 16, 40
 VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
 
 
