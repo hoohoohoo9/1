@@ -2,8 +2,9 @@
 """Five stacked 1080×384 rows from two clips, never upscaled.
 
 Rows 1,4: clip A. Rows 2,5: clip B. Row 3: a frozen frame of clip B (subject centred).
-Each moving row plays its clip back and forth (boomerang) so it never jumps, and the two rows
-that share a clip start at different points (half a cycle apart).
+Each moving row plays FORWARD only, once, from its own start point to the end of the clip; its
+speed is set per row so that it ends exactly when the video ends (no looping, no reversing).
+Slowed rows blend neighbouring source frames (no invented pixels) so motion stays smooth.
 
 A clip narrower than 1080 at 1:1 is shown at its real pixel size in the middle of the row and the
 sides are filled with a blurred, darkened copy of the same frame (no stretching of real detail).
@@ -43,9 +44,9 @@ def main():
     a = sys.argv[1:]
     A, B, out = a[:3]
     o = {"--dur": 15.0, "--speed": 1.0, "--a-top": 120, "--b-top": 290, "--b-scale": 0.56, "--b-still": -1,
-         "--a-scale": 1.0, "--a-cx": -1}
+         "--a-scale": 1.0, "--a-cx": -1, "--a2-start": 3.0, "--b2-start": 2.0}
     for i in range(3, len(a), 2):
-        o[a[i]] = float(a[i + 1])
+        o[a[i]] = a[i + 1] if a[i] == "--still-src" else float(a[i + 1])
     aw, ah = probe(A)
     bw, bh = probe(B)
 
@@ -61,7 +62,7 @@ def main():
     x0 = (bw - cw) // 2
 
     def row_a(fi):
-        fr = Image.fromarray(a_fr[fi])
+        fr = Image.fromarray(a_fr[fi] if isinstance(fi, (int, np.integer)) else fi)
         if sa != 1.0:
             cw_a = round(W / sa)
             cx = aw / 2 if o["--a-cx"] < 0 else o["--a-cx"]
@@ -75,29 +76,68 @@ def main():
         bg.paste(fr, ((W - aw) // 2, 0))
         return bg
 
-    def row_b(fi):
-        return Image.fromarray(b_fr[fi][:, x0:x0 + cw]).resize((W, RH), Image.LANCZOS)
+    def blend(frames, pos):
+        i = int(np.floor(pos)); f = pos - i
+        j = min(i + 1, len(frames) - 1)
+        if f < 1e-3 or i == j:
+            return frames[i]
+        return (frames[i].astype(np.float32) * (1 - f) + frames[j].astype(np.float32) * f + 0.5).astype(np.uint8)
 
+    def row_b(fi, cx=None):
+        x = x0 if cx is None else int(round(min(max(cx - cw / 2, 0), bw - cw)))
+        fr = b_fr[fi] if isinstance(fi, (int, np.integer)) else fi
+        return Image.fromarray(fr[:, x:x + cw]).resize((W, RH), Image.LANCZOS)
+
+    # dome position in B per frame: the dome is the tallest lit part, so take the columns whose lit
+    # pixels reach highest (the dome + its spire) and use their centre
+    lum = b_fr.mean(axis=3)                      # (n, ch, bw)
+    lit = lum > 110
+    first = np.where(lit.any(axis=1), lit.argmax(axis=1), ch)   # topmost lit row per column
+    first = np.minimum.accumulate(first[:, ::-1], axis=1)[:, ::-1] * 0 + first  # (keep as is)
+    dome = np.empty(len(b_fr))
+    for i in range(len(b_fr)):
+        f = np.convolve(first[i].astype(float), np.ones(41) / 41, mode="same")  # ignore thin spires
+        top = f.min()
+        cols = np.where(f <= top + 25)[0]
+        dome[i] = cols.mean()
     still = int(o["--b-still"])
     if still < 0:
-        # frame where B's bright subject (in the band's top half) is most centred
-        tops = b_fr[:, : ch // 2, x0:x0 + cw].mean(axis=3)
-        tops = np.clip(tops - 80, 0, None).sum(axis=1)
-        cx = (tops * np.arange(cw)).sum(1) / np.maximum(tops.sum(1), 1)
-        still = int(np.argmin(abs(cx - cw / 2)))
-    still_img = row_b(still)
+        still = int(np.argmin(abs(dome - bw / 2)))
+    # frozen row: crop centred on the dome so it sits exactly in the middle
+    still_img = row_b(still, cx=dome[still])
+    if "--still-src" in sys.argv:
+        # a frame from another clip of the same place where the subject is already centred
+        sp_ = sys.argv[sys.argv.index("--still-src") + 1]
+        sf = int(o.get("--still-frame", 0)); scx = o.get("--still-cx", -1); stop = int(o.get("--still-top", 0))
+        sw_, sh_ = probe(sp_)
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", sp_, "-vf",
+                              f"select=eq(n\\,{sf}),crop={sw_}:{ch}:0:{stop}", "-frames:v", "1",
+                              "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        fr = np.frombuffer(raw, np.uint8).reshape(ch, sw_, 3)
+        scx = sw_ / 2 if scx < 0 else scx
+        x = int(round(min(max(scx - cw / 2, 0), sw_ - cw)))
+        still_img = Image.fromarray(fr[:, x:x + cw]).resize((W, RH), Image.LANCZOS)
 
     total = round(o["--dur"] * FPS)
     sp = o["--speed"]
     na, nb = len(a_fr), len(b_fr)
     tmp = tempfile.mkdtemp(dir=os.path.dirname(os.path.abspath(out)))
+    def pos(n, start_s, t):
+        # forward from start_s to the last frame, finishing exactly at the last output frame
+        a0 = start_s * FPS
+        return a0 + (n - 1 - a0) * t / (total - 1)
+
+    starts = {"a1": 0.0, "a2": o["--a2-start"], "b1": 0.0, "b2": o["--b2-start"]}
+    for k, v in starts.items():
+        n, clip = (na, "A") if k[0] == "a" else (nb, "B")
+        print(f"row {k}: clip {clip} from {v:.1f}s, speed x{(n - 1 - v * FPS) / (total - 1):.2f}")
     for t in range(total):
         rows = [
-            row_a(boomerang(na, t, sp, 0.0)),
-            row_b(boomerang(nb, t, sp, 0.0)),
+            row_a(blend(a_fr, pos(na, starts["a1"], t))),
+            row_b(blend(b_fr, pos(nb, starts["b1"], t))),
             still_img,
-            row_a(boomerang(na, t, sp, 0.5)),  # same clip, different starting point
-            row_b(boomerang(nb, t, sp, 0.5)),
+            row_a(blend(a_fr, pos(na, starts["a2"], t))),  # same clip, different start
+            row_b(blend(b_fr, pos(nb, starts["b2"], t))),
         ]
         canvas = Image.new("RGB", (W, RH * 5))
         for r, im in enumerate(rows):
