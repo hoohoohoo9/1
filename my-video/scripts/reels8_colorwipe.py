@@ -13,7 +13,7 @@ import os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
-W, H, FPS = 1080, 1920, 30
+W, H, FPS = 1080, 1920, 60  # 60 fps: smoother moving line/text (Instagram Reels supports 60)
 CW, CH = W // 3, H // 3
 
 
@@ -47,7 +47,7 @@ def caption(text, size=133, opacity=0.75):
 def main():
     args = sys.argv[1:]
     out = args.pop(0)
-    opt = {"--wipe": 6.0, "--start": 1.0, "--hold": 1.0}
+    opt = {"--wipe": 5.25, "--start": 0.0, "--hold": 1.0}
     text = ""
     while args and (args[0] in opt or args[0] == "--text"):
         if args[0] == "--text":
@@ -78,7 +78,12 @@ def main():
         if cap is not None and f < start + wipe:
             # the name rides on the line (kept fully on screen at the very top/bottom)
             cy = min(max(edge, cap.height / 2), H - cap.height / 2)
-            img.paste(cap, ((W - cap.width) // 2, round(cy - cap.height / 2)), cap)
+            top = cy - cap.height / 2
+            iy = int(np.floor(top)); fy = top - iy
+            # sub-pixel placement: shift the text by the fractional part so it glides exactly with
+            # the colour line instead of stepping by whole pixels
+            moved = cap.transform(cap.size, Image.AFFINE, (1, 0, 0, 0, 1, -fy), Image.BICUBIC)
+            img.paste(moved, ((W - cap.width) // 2, iy), moved)
         img.save(f"{tmp}/{f:05d}.png", compress_level=1)
     subprocess.run([
         "ffmpeg", "-loglevel", "error", "-y", "-framerate", str(FPS), "-i", f"{tmp}/%05d.png",
