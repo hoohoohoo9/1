@@ -42,14 +42,17 @@ def boomerang(n, t, speed, phase):
 def main():
     a = sys.argv[1:]
     A, B, out = a[:3]
-    o = {"--dur": 15.0, "--speed": 1.0, "--a-top": 120, "--b-top": 290, "--b-scale": 0.56, "--b-still": -1}
+    o = {"--dur": 15.0, "--speed": 1.0, "--a-top": 120, "--b-top": 290, "--b-scale": 0.56, "--b-still": -1,
+         "--a-scale": 1.0, "--a-cx": -1}
     for i in range(3, len(a), 2):
         o[a[i]] = float(a[i + 1])
     aw, ah = probe(A)
     bw, bh = probe(B)
 
-    # clip A: real pixels, a 384-high band
-    a_fr = decode(A, (aw, RH, 0, int(o["--a-top"])))
+    # clip A: a band that becomes 384 high at --a-scale (1 = real pixels; >1 enlarges, the user's choice)
+    sa = o["--a-scale"]
+    a_ch = round(RH / sa)
+    a_fr = decode(A, (aw, a_ch, 0, int(o["--a-top"])))
     # clip B: a band that becomes 384 high after scaling down
     s = o["--b-scale"]
     assert s <= 1, "never upscale"
@@ -59,6 +62,11 @@ def main():
 
     def row_a(fi):
         fr = Image.fromarray(a_fr[fi])
+        if sa != 1.0:
+            cw_a = round(W / sa)
+            cx = aw / 2 if o["--a-cx"] < 0 else o["--a-cx"]
+            x = int(round(min(max(cx - cw_a / 2, 0), aw - cw_a)))
+            return fr.crop((x, 0, x + cw_a, a_ch)).resize((W, RH), Image.LANCZOS)
         if aw >= W:
             return fr.crop(((aw - W) // 2, 0, (aw - W) // 2 + W, RH))
         bg = fr.resize((W, round(RH * W / aw)), Image.LANCZOS)
