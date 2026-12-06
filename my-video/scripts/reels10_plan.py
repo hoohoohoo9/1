@@ -21,7 +21,8 @@ n = len(set(ids) | set(heroes) | {first, final})
 rest = n - 4
 s1 = round(rest * 14 / 40); s3 = round(rest * 7 / 40); s4 = round(rest * 11 / 40); s5 = rest - s1 - s3 - s4
 geo = lambda a, b, k: [a * (b / a) ** (i / (k - 1)) for i in range(k)] if k > 1 else [a]
-durs = geo(0.07, 0.35, s1) + [0.9, 1.2, 0.9] + geo(0.47, 0.13, s3) + [0.1] * s4 + geo(0.13, 0.34, s5) + [0.85]
+K1 = float(__import__("os").environ.get("R10_K1", "1"))  # stretch for section 1
+durs = [d * K1 for d in geo(0.07, 0.35, s1)] + [0.9, 1.2, 0.9] + geo(0.47, 0.13, s3) + [0.1] * s4 + geo(0.13, 0.34, s5) + [0.85]
 fixed = {0: first, s1: heroes[0], s1 + 1: heroes[1], s1 + 2: heroes[2], len(durs) - 1: final}
 pool = [k for k in dict.fromkeys(ids) if k not in fixed.values()]
 order = []
