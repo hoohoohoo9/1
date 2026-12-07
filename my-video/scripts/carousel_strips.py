@@ -19,6 +19,24 @@ def mask(w, h, r=R, ss=4):
 
 def crop(im, pw, ph, cx, cy, cw=None):
     sw, sh = im.size
+    if cw is not None and cw > sw:
+        # zoom out beyond the photo width: show a band of height cw*ph/pw, fit it to the panel
+        # height and fade the left/right edges into black
+        ch = min(cw * ph / pw, sh)
+        y = min(max(cy - ch / 2, 0), sh - ch)
+        k = ph / ch
+        iw = round(sw * k)
+        band = im.resize((iw, ph), Image.LANCZOS, box=(0, y, sw, y + ch))
+        out = Image.new("RGB", (pw, ph), "black")
+        import numpy as np
+        f = max(1, round(iw * 0.12))
+        r = np.ones(iw)
+        t = np.linspace(0, 1, f); t = t * t * (3 - 2 * t)  # smooth fade
+        r[:f] = t; r[-f:] = t[::-1]
+        m = Image.fromarray(np.tile((r * 255 + 0.5).astype(np.uint8), (ph, 1)), "L")
+        out.paste(band, ((pw - iw) // 2, 0), m)
+        print(f"   band {sw}x{ch:.0f} at y {y:.0f} → {iw}x{ph} centred, sides black  scale x{k:.2f}")
+        return out
     if cw is None:
         cw = min(pw, sw)  # 1:1 if possible
     cw = min(cw, sw, sh * pw / ph)
