@@ -56,7 +56,7 @@ m=np.zeros((H*S,W*S),'u1');cv2.fillConvexPoly(m,quad.astype(int),255);cv2.fillPo
 m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.7)[...,None]
 lay=(lay-118)*.9+118                             # contrast -10
 if blend:                                       # sit in the dim room light: softer colour, light and edges
-    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.84)*.86*np.array([1.015,1,.975])+7
+    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.80)*.86*np.array([1.015,1,.975])+7
     lay=cv2.GaussianBlur(lay.astype('f4'),(0,0),.8)
     yy,xx=np.mgrid[0:H,0:W];lay=lay+(9*np.clip(1-(xx/W*.6+yy/H*.7),0,1))[...,None]   # faint sheen on the glass
     m=cv2.GaussianBlur(m,(0,0),.9)[...,None]
