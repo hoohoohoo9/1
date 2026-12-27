@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Put a photo on the GFX100RF screen of the fixed cover picture.
-usage: firstpage.py PHOTO OUT.jpg [--camera CAMERA_PHOTO] [--no-ui] [--place "DOLOMITES"] [--focus X Y]   (X Y 0..1: centre of the crop, default .5 .5)
+usage: firstpage.py PHOTO OUT.jpg [--camera CAMERA_PHOTO] [--ui] [--place "DOLOMITES"] [--focus X Y]   (X Y 0..1: centre of the crop, default .5 .5)
 Portrait photos are turned 90 degrees clockwise so they fill the landscape screen."""
 import sys,os,cv2,numpy as np
 from PIL import Image,ImageOps,ImageDraw,ImageFont
@@ -9,8 +9,8 @@ if '--focus' in args:
     i=args.index('--focus');fx,fy=float(args[i+1]),float(args[i+2]);del args[i:i+3]
 blend='--plain' not in args   # chosen look: blended
 if not blend: args.remove('--plain')
-ui='--no-ui' not in args
-if not ui: args.remove('--no-ui')
+ui='--ui' in args
+if ui: args.remove('--ui')
 camera=''
 if '--camera' in args:
     i=args.index('--camera');camera=args[i+1];del args[i:i+2]
