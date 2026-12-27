@@ -14,7 +14,7 @@ if ui: args.remove('--ui')
 camera=''
 if '--camera' in args:
     i=args.index('--camera');camera=args[i+1];del args[i:i+2]
-GAIN=.95;REF=1.0
+GAIN=.91;REF=1.0
 if '--ref' in args:
     i=args.index('--ref');REF=float(args[i+1]);del args[i:i+2]
 place=''
@@ -103,16 +103,15 @@ if ui:
 out_=R*(1-m)+emit*m                           # black border stays exactly as photographed
 # picture lies under the glass: thin shade along its rim, deeper right below the camera body
 hard=(m[...,0]>.5).astype('u1');dist=cv2.distanceTransform(cv2.copyMakeBorder(hard,1,1,1,1,cv2.BORDER_CONSTANT),cv2.DIST_L2,5)[1:-1,1:-1]
-out_=out_*(1-m*(.30*np.exp(-dist/2.2))[...,None])
+out_=out_*(1-m*(.22*np.exp(-dist/2.2))[...,None])
 sh=cv2.GaussianBlur(cv2.warpAffine(body[...,0],np.float32([[1,0,0],[0,1,7]]),(W,H)),(0,0),7)[...,None]
 out_=out_*(1-.38*sh*glass)
-# window reflection: crisp parallel streaks on one sheet of glass, running across picture and border
+# window reflection: one broad, soft veil of light on the glass (hard streaks looked overdone)
 t_=(u-880)*.86+(v-540)*.50
 sg=lambda q:1/(1+np.exp(-np.clip(q,-60,60)))
-bandf=lambda a,b,e:sg((t_-a)/e)*(1-sg((t_-b)/e))
 fade=np.clip(1.12-.75*(v-100)/850,.3,1.1)
-band=(bandf(60,290,4)*.20+bandf(325,372,4)*.13)*fade+.022
-band=(band*REF)[...,None]*glass
+band=sg((t_-40)/75)*.105*fade+.018
+band=(band*REF)[...,None]*glass*(.35+.65*m)      # weaker on the black border
 out_=out_*(1-band*.75)+np.array([214,219,224])*band
 T[Y0:Y0+H,X0:X0+W]=out_.clip(0,255)
 # crop so the lens (hood centre x 1535) sits on the vertical centre line, back to 3:4 full size

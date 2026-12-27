@@ -18,11 +18,12 @@ image, not a reel.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.
 - **It must look like a lit LCD behind glass**, not a pasted print; the user keeps coming back to this.
   Contrast -15, saturation x0.68, panel a bit brighter than the room, thin shade along the picture's
-  rim, and crisp diagonal window streaks crossing both picture and border (`--ref 0.6` = weaker).
+  rim, one broad soft veil of reflected light. **Keep it subtle**: crisp diagonal streaks were tried
+  and rejected as overdone. `--ref 0.6` = weaker, `--ref 1.5` = stronger.
 - **Nothing written on the LCD**: no ISO, shutter, battery, focus frame. The user tried it and had it
   all removed. (`--ui` still draws it, only if they ask.)
 - The black border keeps its photographed black: no glow or blur from the picture on it (that read as
-  the photo running over the border). Only the crisp glass streaks may cross it.
+  the photo running over the border). Only a very faint reflection may cross it.
 
 ## How
 
