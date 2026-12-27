@@ -16,8 +16,13 @@ image, not a reel.
 - The lens hood is on the vertical centre line.
 - Portrait photos are turned 90° clockwise on the LCD; landscape photos are not turned.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.
-- LCD photo: contrast -15, slightly darker, saturation x0.76 and warmer, soft edges, faint sheen, so
-  it doesn't look pasted on. This is the default; `--plain` gives the contrast change only.
+- It must look like a live LCD, not a pasted print: contrast -15, saturation x0.76, warmer, a soft
+  diagonal reflection and slight edge falloff on the picture, plus shooting info (mode, shutter,
+  aperture, exposure scale, ISO, battery) and a green focus frame. `--no-ui` leaves the info out.
+- The black border around the picture stays exactly as photographed: crisp edge, no glow, no
+  reflection on it (the user read that as the photo running over the border).
+- Shutter, aperture and ISO come from the photo's EXIF. Without EXIF they are placeholders
+  (1/500, F8.0, ISO 200): tell the user when that happens.
 
 ## How
 

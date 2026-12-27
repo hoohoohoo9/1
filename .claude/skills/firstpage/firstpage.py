@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Put a photo on the GFX100RF screen of the fixed cover picture.
-usage: firstpage.py PHOTO OUT.jpg [--camera CAMERA_PHOTO] [--plain] [--place "DOLOMITES"] [--focus X Y]   (X Y 0..1: centre of the crop, default .5 .5)
+usage: firstpage.py PHOTO OUT.jpg [--camera CAMERA_PHOTO] [--no-ui] [--place "DOLOMITES"] [--focus X Y]   (X Y 0..1: centre of the crop, default .5 .5)
 Portrait photos are turned 90 degrees clockwise so they fill the landscape screen."""
 import sys,os,cv2,numpy as np
 from PIL import Image,ImageOps,ImageDraw,ImageFont
@@ -9,6 +9,8 @@ if '--focus' in args:
     i=args.index('--focus');fx,fy=float(args[i+1]),float(args[i+2]);del args[i:i+3]
 blend='--plain' not in args   # chosen look: blended
 if not blend: args.remove('--plain')
+ui='--no-ui' not in args
+if not ui: args.remove('--no-ui')
 camera=''
 if '--camera' in args:
     i=args.index('--camera');camera=args[i+1];del args[i:i+2]
@@ -36,6 +38,9 @@ if im.info.get('icc_profile'):
     from PIL import ImageCms;import io
     try: im=ImageCms.profileToProfile(im,ImageCms.ImageCmsProfile(io.BytesIO(im.info['icc_profile'])),ImageCms.createProfile('sRGB'),outputMode='RGB')
     except Exception: pass
+try:
+    e=im.getexif().get_ifd(0x8769);t=float(e[0x829a]);exif_line=('1/%d'%round(1/t) if t<.4 else '%g"'%round(t,1),'F%.1f'%float(e[0x829d]),'ISO %d'%int(np.ravel(e[0x8827])[0]))
+except Exception: exif_line=('1/500','F8.0','ISO 200')   # decorative when the photo has no EXIF
 im=im.convert('RGB');w,h=im.size;portrait=h>w
 AR=1117/712
 r=1/AR if portrait else AR                       # screen shape; crop, never stretch
@@ -53,16 +58,53 @@ M=cv2.getPerspectiveTransform(np.array([(0,0),(im.width,0),im.size,(0,im.height)
 lay=cv2.warpPerspective(np.asarray(im),M,(W*S,H*S),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 lay=cv2.resize(lay,(W,H),interpolation=cv2.INTER_AREA).astype('f4')
 m=np.zeros((H*S,W*S),'u1');cv2.fillConvexPoly(m,quad.astype(int),255);cv2.fillPoly(m,[eyecup.astype(int)],0)
-m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.7)[...,None]
+m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.45)[...,None]
 lay=(lay-118)*.85+118                            # contrast -15
 if blend:                                       # sit in the dim room light: softer colour, light and edges
     g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.76)*.86*np.array([1.015,1,.975])+7
     lay=cv2.GaussianBlur(lay.astype('f4'),(0,0),.8)
     yy,xx=np.mgrid[0:H,0:W];lay=lay+(9*np.clip(1-(xx/W*.6+yy/H*.7),0,1))[...,None]   # faint sheen on the glass
-    m=cv2.GaussianBlur(m,(0,0),.9)[...,None]
     lay=lay+np.random.default_rng(1).normal(0,1.6,(H,W))[...,None]
-R=T[Y0:Y0+H,X0:X0+W]
-R[:]=R*(1-m)+(lay*.93+R*.25).clip(0,255)*m
+R=T[Y0:Y0+H,X0:X0+W].copy()
+def area(pts,sg):                                # antialiased mask from zoom-view points
+    k=np.zeros((H*S,W*S),'u1');cv2.fillPoly(k,[loc(pts).astype(int)],255)
+    return cv2.GaussianBlur(cv2.resize(k,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),sg)[...,None]
+body=area([(0,0),(0,275),(320,275),(450,264),(540,247),(579,235),(585,165),(660,158),(738,141),(742,112),(890,108),(905,124),(972,131),(980,112),(1072,108),(1087,127),(1120,143),(1200,151),(1330,151),(1440,143),(1465,120),(1475,112),(1760,112),(1760,-200),(0,-200)],.7)
+glass=area([(250,90),(1556,90),(1561,935),(1552,950),(268,945),(255,930)],.8)*(1-body)
+yy,xx=np.mgrid[0:H,0:W].astype('f4');u=(xx/.51+(1180-1060)/.51);v=(yy/.51+(2700-2774)/.51)   # zoom-view coords
+# backlit panel: falls off towards the edges, blacks glow a little
+rr=((u-880)/640)**2+((v-540)/470)**2
+emit=(lay*(1.06-.17*np.clip(rr,0,1.3))[...,None]+np.array([9,11,14]))
+if ui:
+    U=Image.new('RGBA',(2280,round(2280/AR)),(0,0,0,0));d=ImageDraw.Draw(U);hh=U.height
+    f_=lambda z,b=True:ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf'%('Bold' if b else 'Regular'),z)
+    for k in range(230): d.line([(0,hh-1-k),(2280,hh-1-k)],fill=(0,0,0,int(150*(1-k/230))))
+    w_=(245,245,245,240);y=hh-62
+    x=exif_line
+    d.rounded_rectangle((70,y-52,146,y+22),10,outline=w_,width=6);d.text((108,y+8),'A',font=f_(64),fill=w_,anchor='ms')
+    d.text((330,y+10),x[0],font=f_(74),fill=w_,anchor='ms');d.text((640,y+10),x[1],font=f_(74),fill=w_,anchor='ms')
+    for k in range(-9,10):                       # exposure scale
+        q=1130+k*27;d.line([(q,y-(38 if k%3==0 else 22)),(q,y)],fill=w_,width=6)
+    d.polygon([(1130,y+8),(1114,y+30),(1146,y+30)],fill=(255,214,70,250))
+    d.text((1640,y+10),x[2],font=f_(74),fill=w_,anchor='ms')
+    d.rounded_rectangle((2050,y-46,2172,y+8),8,outline=w_,width=6);d.rectangle((2172,y-30,2184,y-8),fill=w_)
+    for k in range(3): d.rectangle((2064+k*34,y-34,2090+k*34,y-4),fill=w_)
+    cx,cy,a_,l_=1140,hh//2,120,46;gc=(120,255,130,240)
+    for sx in(-1,1):
+        for sy in(-1,1):
+            px,py=cx+sx*a_,cy+sy*a_;d.line([(px-sx*l_,py),(px,py),(px,py-sy*l_)],fill=gc,width=9)
+    d.text((2200,96),'4:3  L',font=f_(58),fill=w_,anchor='rs')
+    U=np.asarray(U).astype('f4');al=U[...,3:]/255;pm=np.dstack([U[...,:3]*al,al])
+    pm=cv2.resize(cv2.warpPerspective(pm,M,(W*S,H*S),flags=cv2.INTER_LINEAR),(W,H),interpolation=cv2.INTER_AREA)
+    emit=emit*(1-pm[...,3:])+pm[...,:3]*.9
+out_=R*(1-m)+emit*m                           # black border stays exactly as photographed
+# one sheet of glass over the picture: soft reflection of the pale room, broken by a diagonal edge
+t_=(u-560)*.80+(v-500)*.60
+sg=lambda q:1/(1+np.exp(-q))
+band=sg((t_+620)/60)*(1-sg((t_-40)/14))*.215+sg((t_-130)/12)*(1-sg((t_-215)/12))*.12+.035
+band=(band*(1.15-.5*np.clip((v-100)/850,0,1)))[...,None]*glass*m
+out_=out_*(1-band*.55)+np.array([190,194,198])*band
+T[Y0:Y0+H,X0:X0+W]=out_.clip(0,255)
 # crop so the lens (hood centre x 1535) sits on the vertical centre line, back to 3:4 full size
 C=Image.fromarray(T.clip(0,255).round().astype('u1')).crop((10,6,3060,6+4067)).resize((3060,4080),Image.LANCZOS)
 D=np.asarray(C).astype('f4')
