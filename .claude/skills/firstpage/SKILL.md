@@ -16,8 +16,8 @@ image, not a reel.
 - The lens hood is on the vertical centre line.
 - Portrait photos are turned 90° clockwise on the LCD; landscape photos are not turned.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.
-- LCD photo: contrast -10, slightly darker, less saturated and warmer, soft edges, faint sheen, so
-  it doesn't look pasted on. This is the default; `--plain` gives contrast -10 only.
+- LCD photo: contrast -15, slightly darker, saturation x0.76 and warmer, soft edges, faint sheen, so
+  it doesn't look pasted on. This is the default; `--plain` gives the contrast change only.
 
 ## How
 
