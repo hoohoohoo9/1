@@ -14,6 +14,9 @@ if ui: args.remove('--ui')
 camera=''
 if '--camera' in args:
     i=args.index('--camera');camera=args[i+1];del args[i:i+2]
+GAIN=.95;REF=1.0
+if '--ref' in args:
+    i=args.index('--ref');REF=float(args[i+1]);del args[i:i+2]
 place=''
 if '--place' in args:
     i=args.index('--place');place=args[i+1].upper();del args[i:i+2]
@@ -61,7 +64,7 @@ m=np.zeros((H*S,W*S),'u1');cv2.fillConvexPoly(m,quad.astype(int),255);cv2.fillPo
 m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.45)[...,None]
 lay=(lay-118)*.85+118                            # contrast -15
 if blend:                                       # sit in the dim room light: softer colour, light and edges
-    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.76)*.86*np.array([1.015,1,.975])+7
+    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.68)*GAIN*np.array([1.0,1,1.01])+6
     lay=cv2.GaussianBlur(lay.astype('f4'),(0,0),.8)
     yy,xx=np.mgrid[0:H,0:W];lay=lay+(9*np.clip(1-(xx/W*.6+yy/H*.7),0,1))[...,None]   # faint sheen on the glass
     lay=lay+np.random.default_rng(1).normal(0,1.6,(H,W))[...,None]
@@ -98,12 +101,19 @@ if ui:
     pm=cv2.resize(cv2.warpPerspective(pm,M,(W*S,H*S),flags=cv2.INTER_LINEAR),(W,H),interpolation=cv2.INTER_AREA)
     emit=emit*(1-pm[...,3:])+pm[...,:3]*.9
 out_=R*(1-m)+emit*m                           # black border stays exactly as photographed
-# one sheet of glass over the picture: soft reflection of the pale room, broken by a diagonal edge
-t_=(u-560)*.80+(v-500)*.60
-sg=lambda q:1/(1+np.exp(-q))
-band=sg((t_+620)/60)*(1-sg((t_-40)/14))*.215+sg((t_-130)/12)*(1-sg((t_-215)/12))*.12+.035
-band=(band*(1.15-.5*np.clip((v-100)/850,0,1)))[...,None]*glass*m
-out_=out_*(1-band*.55)+np.array([190,194,198])*band
+# picture lies under the glass: thin shade along its rim, deeper right below the camera body
+hard=(m[...,0]>.5).astype('u1');dist=cv2.distanceTransform(cv2.copyMakeBorder(hard,1,1,1,1,cv2.BORDER_CONSTANT),cv2.DIST_L2,5)[1:-1,1:-1]
+out_=out_*(1-m*(.30*np.exp(-dist/2.2))[...,None])
+sh=cv2.GaussianBlur(cv2.warpAffine(body[...,0],np.float32([[1,0,0],[0,1,7]]),(W,H)),(0,0),7)[...,None]
+out_=out_*(1-.38*sh*glass)
+# window reflection: crisp parallel streaks on one sheet of glass, running across picture and border
+t_=(u-880)*.86+(v-540)*.50
+sg=lambda q:1/(1+np.exp(-np.clip(q,-60,60)))
+bandf=lambda a,b,e:sg((t_-a)/e)*(1-sg((t_-b)/e))
+fade=np.clip(1.12-.75*(v-100)/850,.3,1.1)
+band=(bandf(60,290,4)*.20+bandf(325,372,4)*.13)*fade+.022
+band=(band*REF)[...,None]*glass
+out_=out_*(1-band*.75)+np.array([214,219,224])*band
 T[Y0:Y0+H,X0:X0+W]=out_.clip(0,255)
 # crop so the lens (hood centre x 1535) sits on the vertical centre line, back to 3:4 full size
 C=Image.fromarray(T.clip(0,255).round().astype('u1')).crop((10,6,3060,6+4067)).resize((3060,4080),Image.LANCZOS)

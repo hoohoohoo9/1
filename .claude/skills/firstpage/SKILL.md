@@ -16,12 +16,13 @@ image, not a reel.
 - The lens hood is on the vertical centre line.
 - Portrait photos are turned 90° clockwise on the LCD; landscape photos are not turned.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.
-- It must look like a live LCD, not a pasted print: contrast -15, saturation x0.76, warmer, a soft
-  diagonal reflection and slight edge falloff on the picture.
+- **It must look like a lit LCD behind glass**, not a pasted print; the user keeps coming back to this.
+  Contrast -15, saturation x0.68, panel a bit brighter than the room, thin shade along the picture's
+  rim, and crisp diagonal window streaks crossing both picture and border (`--ref 0.6` = weaker).
 - **Nothing written on the LCD**: no ISO, shutter, battery, focus frame. The user tried it and had it
   all removed. (`--ui` still draws it, only if they ask.)
-- The black border around the picture stays exactly as photographed: crisp edge, no glow, no
-  reflection on it (the user read that as the photo running over the border).
+- The black border keeps its photographed black: no glow or blur from the picture on it (that read as
+  the photo running over the border). Only the crisp glass streaks may cross it.
 
 ## How
 
