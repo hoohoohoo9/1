@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Photos dropped in for 릴스1 renders
+public/reels1
+# Media dropped in for 릴스2 renders
+public/reels2
+public/preview
+public/reels4
+public/reels7
+__pycache__/
