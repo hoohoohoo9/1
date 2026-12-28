@@ -46,11 +46,12 @@ def red_rf(T,col=(166,36,31)):
     # F: same proportions as the F of GFX
     fill([(1162,73),(1284,73),(1281,90),(1188,90),(1188,111),(1273,111),(1270,128),(1188,128),(1188,168),(1162,168)])
     k=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.55)[...,None]
-    R=T[Y0:Y0+H,X0:X0+W];base=np.median(T[2695:2710,1270:1330].reshape(-1,3),0)
+    R=T[Y0:Y0+H,X0:X0+W];was=R.copy();base=np.median(T[2695:2710,1270:1330].reshape(-1,3),0)
     old=np.zeros((H,W),'f4');old[8:32,7:72]=1;old=cv2.GaussianBlur(old,(0,0),1.2)[...,None]   # clear the muddy remains first
     n=np.random.default_rng(2).normal(0,1.2,(H,W,1));R[:]=R*(1-old)+(base+n)*old
     shade=np.linspace(1.06,.94,H)[:,None,None]
     R[:]=R*(1-k)+np.array(col)*shade*k
+    R[:]=was+(R-was)*.6                          # full strength was too much for the user
 T=np.asarray(tpl).astype('f4').copy();red_rf(T)
 im=ImageOps.exif_transpose(Image.open(photo))
 if im.info.get('icc_profile'):
@@ -78,9 +79,9 @@ lay=cv2.warpPerspective(np.asarray(im),M,(W*S,H*S),flags=cv2.INTER_LINEAR,border
 lay=cv2.resize(lay,(W,H),interpolation=cv2.INTER_AREA).astype('f4')
 m=np.zeros((H*S,W*S),'u1');cv2.fillConvexPoly(m,quad.astype(int),255);cv2.fillPoly(m,[eyecup.astype(int)],0)
 m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.45)[...,None]
-lay=(lay-118)*.85+118                            # contrast -15
+lay=(lay-118)*.925+118                           # contrast -7.5
 if blend:                                       # sit in the dim room light: softer colour, light and edges
-    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.68)*GAIN*np.array([1.0,1,1.01])+6
+    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.84)*GAIN*np.array([1.0,1,1.01])+3
     lay=cv2.GaussianBlur(lay.astype('f4'),(0,0),.8)
     yy,xx=np.mgrid[0:H,0:W];lay=lay+(9*np.clip(1-(xx/W*.6+yy/H*.7),0,1))[...,None]   # faint sheen on the glass
     lay=lay+np.random.default_rng(1).normal(0,1.6,(H,W))[...,None]
@@ -93,7 +94,7 @@ glass=area([(250,90),(1556,90),(1561,935),(1552,950),(268,945),(255,930)],.8)*(1
 yy,xx=np.mgrid[0:H,0:W].astype('f4');u=(xx/.51+(1180-1060)/.51);v=(yy/.51+(2700-2774)/.51)   # zoom-view coords
 # backlit panel: falls off towards the edges, blacks glow a little
 rr=((u-880)/640)**2+((v-540)/470)**2
-emit=(lay*(1.06-.17*np.clip(rr,0,1.3))[...,None]+np.array([9,11,14]))
+emit=(lay*(1.06-.17*np.clip(rr,0,1.3))[...,None]+np.array([4.5,5.5,7]))
 if ui:
     U=Image.new('RGBA',(2280,round(2280/AR)),(0,0,0,0));d=ImageDraw.Draw(U);hh=U.height
     f_=lambda z,b=True:ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf'%('Bold' if b else 'Regular'),z)
