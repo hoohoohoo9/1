@@ -18,7 +18,7 @@ image, not a reel.
 - Portrait photos are turned 90° clockwise on the LCD; landscape photos are not turned.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.
 - **It must look like a lit LCD behind glass**, not a pasted print; the user keeps coming back to this.
-  Contrast -7.5, saturation x0.84 (the user halved the earlier -15 / x0.68), panel a bit brighter than the room, thin shade along the picture's
+  Contrast -3.75, saturation x0.92 (the user halved the earlier -15 / x0.68 twice: stay close to the original), panel a bit brighter than the room, thin shade along the picture's
   rim, one broad soft veil of reflected light. **Keep it subtle**: crisp diagonal streaks were tried
   and rejected as overdone. `--ref 0.6` = weaker, `--ref 1.5` = stronger.
 - **Nothing written on the LCD**: no ISO, shutter, battery, focus frame. The user tried it and had it

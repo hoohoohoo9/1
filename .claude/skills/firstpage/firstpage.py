@@ -14,7 +14,7 @@ if ui: args.remove('--ui')
 camera=''
 if '--camera' in args:
     i=args.index('--camera');camera=args[i+1];del args[i:i+2]
-GAIN=.91;REF=1.0
+GAIN=.95;REF=1.0
 if '--ref' in args:
     i=args.index('--ref');REF=float(args[i+1]);del args[i:i+2]
 place=''
@@ -79,9 +79,9 @@ lay=cv2.warpPerspective(np.asarray(im),M,(W*S,H*S),flags=cv2.INTER_LINEAR,border
 lay=cv2.resize(lay,(W,H),interpolation=cv2.INTER_AREA).astype('f4')
 m=np.zeros((H*S,W*S),'u1');cv2.fillConvexPoly(m,quad.astype(int),255);cv2.fillPoly(m,[eyecup.astype(int)],0)
 m=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.45)[...,None]
-lay=(lay-118)*.925+118                           # contrast -7.5
+lay=(lay-118)*.9625+118                          # contrast -3.75
 if blend:                                       # sit in the dim room light: softer colour, light and edges
-    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.84)*GAIN*np.array([1.0,1,1.01])+3
+    g=lay.mean(2,keepdims=True);lay=(g+(lay-g)*.92)*GAIN*np.array([1.0,1,1.005])+1.5
     lay=cv2.GaussianBlur(lay.astype('f4'),(0,0),.8)
     yy,xx=np.mgrid[0:H,0:W];lay=lay+(9*np.clip(1-(xx/W*.6+yy/H*.7),0,1))[...,None]   # faint sheen on the glass
     lay=lay+np.random.default_rng(1).normal(0,1.6,(H,W))[...,None]
@@ -94,7 +94,7 @@ glass=area([(250,90),(1556,90),(1561,935),(1552,950),(268,945),(255,930)],.8)*(1
 yy,xx=np.mgrid[0:H,0:W].astype('f4');u=(xx/.51+(1180-1060)/.51);v=(yy/.51+(2700-2774)/.51)   # zoom-view coords
 # backlit panel: falls off towards the edges, blacks glow a little
 rr=((u-880)/640)**2+((v-540)/470)**2
-emit=(lay*(1.06-.17*np.clip(rr,0,1.3))[...,None]+np.array([4.5,5.5,7]))
+emit=(lay*(1.06-.17*np.clip(rr,0,1.3))[...,None]+np.array([2.2,2.7,3.5]))
 if ui:
     U=Image.new('RGBA',(2280,round(2280/AR)),(0,0,0,0));d=ImageDraw.Draw(U);hh=U.height
     f_=lambda z,b=True:ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf'%('Bold' if b else 'Regular'),z)
