@@ -13,6 +13,7 @@ image, not a reel.
 - Background: the user's own camera photo, untouched apart from the LCD and the redrawn text.
 - Text: FUJIFILM / GFX100RF, Courier 10 Pitch, centred. **No place name** (on hold; `--place` adds
   it as a third line, 15% smaller, only when the user asks).
+- The red **RF** of GFX100RF on the camera body is redrawn brighter and redder (it was nearly black in the photo).
 - The lens hood is on the vertical centre line.
 - Portrait photos are turned 90° clockwise on the LCD; landscape photos are not turned.
 - The photo stays inside the LCD: straight top edge just below the dial, only the eyecup overlaps a corner.

@@ -35,7 +35,23 @@ def make_clean(path):
 if camera: make_clean(camera)
 if not os.path.exists(CLEAN): sys.exit('No camera photo here yet: ask the user for it, then add --camera FILE')
 tpl=Image.open(CLEAN).convert('RGB')
-T=np.asarray(tpl).astype('f4')
+def red_rf(T,col=(166,36,31)):
+    """The camera's own red RF is nearly black in the photo: redraw it in the lettering of GFX100, brighter red. T: RGB float, full-size camera photo."""
+    X0,Y0,W,H=1260,2660,80,40;S=16
+    q=lambda pts:(np.array([((1070+x/5-X0)*S,(2655+y/5-Y0)*S) for x,y in pts])).round().astype('i4')
+    m=np.zeros((H*S,W*S),'u1');fill=lambda p,c=255:cv2.fillPoly(m,[q(p)],c)
+    # R: closed bowl, open lower left like the logo
+    fill([(1016,73),(1113,73),(1130,77),(1138,86),(1138,111),(1130,123),(1116,128),(1144,168),(1115,168),(1087,128),(1041,128),(1041,168),(1016,168)])
+    fill([(1041,90),(1105,90),(1113,94),(1113,107),(1105,111),(1041,111)],0)
+    # F: same proportions as the F of GFX
+    fill([(1162,73),(1284,73),(1281,90),(1188,90),(1188,111),(1273,111),(1270,128),(1188,128),(1188,168),(1162,168)])
+    k=cv2.GaussianBlur(cv2.resize(m,(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255,(0,0),.55)[...,None]
+    R=T[Y0:Y0+H,X0:X0+W];base=np.median(T[2695:2710,1270:1330].reshape(-1,3),0)
+    old=np.zeros((H,W),'f4');old[8:32,7:72]=1;old=cv2.GaussianBlur(old,(0,0),1.2)[...,None]   # clear the muddy remains first
+    n=np.random.default_rng(2).normal(0,1.2,(H,W,1));R[:]=R*(1-old)+(base+n)*old
+    shade=np.linspace(1.06,.94,H)[:,None,None]
+    R[:]=R*(1-k)+np.array(col)*shade*k
+T=np.asarray(tpl).astype('f4').copy();red_rf(T)
 im=ImageOps.exif_transpose(Image.open(photo))
 if im.info.get('icc_profile'):
     from PIL import ImageCms;import io
